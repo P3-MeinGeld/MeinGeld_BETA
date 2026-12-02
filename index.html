@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mein Geld Beta">
-<title>Mein Geld Beta</title>
+<meta name="apple-mobile-web-app-title" content="Mein Geld Beta 2.4">
+<title>Mein Geld Beta 2.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +31,7 @@
   --pinkBg:#3D1F2A; --pinkText:#FF9EC4; --rail:#0B0D10; --field:#15181D; --sheet:#1F232B; --blueQ:#8AB0FF;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);overflow-x:hidden;touch-action:pan-x pan-y}
+html,body{margin:0;background:var(--bg);color:var(--text);overflow-x:clip;touch-action:pan-x pan-y}
 html.zoomed{overflow-x:auto} html.zoomed body{overflow-x:visible}
 body{font-family:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:var(--fs);line-height:1.35}
 #app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;position:relative}
@@ -128,7 +128,7 @@ button:active,.btn:active{transform:translateY(4px);filter:brightness(.93)}
 .ptiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ptile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 4px 0 var(--shadow)}
 .ptile .h{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0}
-.ptile .h span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptile .h span{overflow-wrap:anywhere;min-width:0}
 .ptile.low{border-color:var(--warnLine)}
 .mini{flex:none;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;color:#16201B}
 .mini img{width:100%;height:100%;object-fit:cover}
@@ -155,8 +155,7 @@ button:active,.btn:active{transform:translateY(4px);filter:brightness(.93)}
 .set .btn{min-height:62px;font-size:1.08em}
 .set .sw .btn{min-height:60px}
 .set .muted{font-size:1em}
-.ci .ar{width:26px;height:26px;flex:none}
-.ci .ar svg{width:26px;height:26px}
+.ci .ar{flex:none}
 .say-page textarea{width:100%;min-height:120px;font:inherit;font-size:1.3em;padding:14px;border-radius:16px;border:2.5px solid var(--line);background:var(--field);color:var(--text);resize:none}
 .kindrow{display:flex;align-items:center;gap:12px}
 .kindrow .m{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -166,6 +165,9 @@ button:active,.btn:active{transform:translateY(4px);filter:brightness(.93)}
 .looks .lk.off{border-style:dashed;color:var(--muted);font-weight:700;font-size:1.3em}
 .looks .lk.off svg{filter:grayscale(1);opacity:.25}
 .update{border-color:var(--gold)}
+.set h2.sec{margin:22px 4px 2px;font-size:.95em;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.set h2.sec:first-of-type{margin-top:8px}
+.version{text-align:center;color:var(--muted);font-size:.85em;margin:18px 0 4px}
 
 /* Abzeichen */
 .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
@@ -240,7 +242,7 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 .byebtn .bf.p i{right:-2px;transform:rotate(6deg)}
 @keyframes wave{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-7deg)}80%{transform:rotate(6deg)}90%{transform:rotate(-4deg)}}
 @keyframes waveM{0%,60%,100%{transform:scaleX(-1) rotate(0)}70%{transform:scaleX(-1) rotate(-7deg)}80%{transform:scaleX(-1) rotate(6deg)}90%{transform:scaleX(-1) rotate(-4deg)}}
-.betatag{display:inline-block;vertical-align:middle;font-size:.42em;padding:3px 9px;border-radius:10px;background:var(--pink);color:#fff;border:2px solid #16201B;transform:rotate(-4deg)}
+.betatag{display:inline-block;vertical-align:middle;font-size:.42em;padding:3px 9px;border-radius:10px;background:var(--pink);color:#16201B;border:2px solid #16201B;transform:rotate(-4deg)}
 /* Eigener Startbildschirm (2.3): gleiche Farbe wie der Startbildschirm vom Handy, dann sagen Goldi und Pinki Hallo */
 .splash{position:fixed;inset:0;z-index:200;background:#E07A9E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;transition:opacity .6s ease;cursor:pointer}
 .splash.out{opacity:0;pointer-events:none}
@@ -327,6 +329,19 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 .cntgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cnt{position:relative;min-height:62px;border-radius:14px;border:2.5px solid var(--line);border-bottom-width:5px;background:var(--card);color:var(--text);font:inherit;font-weight:700;font-size:1.05em;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .cnt.note{background:#E6F0FF;color:#16201B} .cnt.coinb{border-radius:40px;background:#FFF3C4;color:#16201B}
+.helpsum{position:sticky;top:calc(var(--ch,140px) / var(--cz,1) + 4px);z-index:5;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;border-radius:16px;background:var(--field);border:2.5px solid var(--line);box-shadow:0 4px 0 var(--shadow)}
+.helpsum span{font-weight:700}
+.helpsum b{font-size:2em}
+.notegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
+.coingrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 4px}
+.cit{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cnt2{all:unset;box-sizing:border-box;position:relative;cursor:pointer;min-width:56px;min-height:56px;display:flex;align-items:center;justify-content:center;padding:4px;border-radius:14px}
+.cnt2:active{transform:scale(.94)}
+.cnt2:focus-visible{outline:3px solid var(--blueQ)}
+.cnt2 svg{display:block;max-width:100%;height:auto}
+.cnt2 em{position:absolute;top:-6px;right:-4px;min-width:30px;height:30px;border-radius:15px;background:var(--pink);color:#16201B;border:2.5px solid #16201B;font-style:normal;font-weight:900;font-size:1em;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.cntminus{width:48px;height:48px;border-radius:24px;border:2.5px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--text);font:inherit;font-size:1.6em;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+[data-theme=dark] .cnt2 svg{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.55))}
 .cnt em{position:absolute;top:-8px;right:-6px;min-width:26px;height:26px;border-radius:13px;background:var(--pink);color:#16201B;border:2px solid #16201B;font-style:normal;font-size:.8em;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .charcount{font-size:.9em;color:var(--muted);margin-top:-6px}
 .charcount.full{color:var(--red);font-weight:700}
@@ -357,9 +372,21 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 .ci{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:2px solid #16201B;border-radius:12px;padding:8px 10px;cursor:pointer;min-height:48px;color:#16201B}
 .ci .w{flex:1;min-width:0;display:flex;flex-direction:column}
 .ci .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ci .lbl{font-size:.88em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .lbl{font-size:.88em;overflow-wrap:anywhere}
 .ci.out{background:#FFC9A3} .ci.in{background:#A7E8C4}
-.ci.later{border-style:dashed;background:var(--card)}
+.ci.later{border-style:dashed;background:var(--card);color:var(--text);border-color:var(--text)}
+.ci .tag{display:inline-block;font-size:.72em;font-weight:700;padding:1px 8px;border-radius:10px;border:1.5px solid currentColor;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.ci .rh{font-size:.82em;color:var(--muted)}
+.ci.later .rh{color:var(--muted)}
+.ci:not(.later) .rh{color:#2B3A33}
+.ci .ar,.ci .ar svg{width:40px;height:40px}
+.ci .amt.big{font-size:1.15em}
+.day.empty{padding:2px 8px;border:none;background:transparent;min-height:0}
+.day.empty .dl{flex-direction:row;gap:6px;width:auto;justify-content:flex-start;color:var(--muted);opacity:.8}
+.day.empty .dl b{font-size:.95em;font-weight:700}
+.day.empty .dl small{font-size:.85em}
+.wk{border:none;border-top:2px solid var(--soft);margin:4px 0;width:100%}
+.legar{width:34px;height:34px;display:inline-block;flex:none}
 .ci.later .lbl b{font-weight:700}
 .ci svg{width:20px;height:20px;flex:none}
 
@@ -405,7 +432,7 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 const RELEASE = true;
 'use strict';
 /* =========================================================
-   MEIN GELD · Version 2.3 (Beta)
+   MEIN GELD · Version Beta 2.4
    Teil 1: Daten, Datum, Geld, Rechenlogik
    Alle Beträge in Cent. Datum als 'JJJJ-MM-TT'.
    Die Rechenregeln stehen auch in tests/RECHENREGELN.md.
@@ -415,7 +442,7 @@ const KEY = 'meinGeld.v1';            // gleicher Speicher wie Version 1, Daten 
 let storageOk = true;
 
 function defaultSettings(){
-  return { fun: true, devMode: !RELEASE, testDate: null, theme: 'auto', showCents: true, zoom: 1,
+  return { fun: true, devMode: !RELEASE, testDate: null, theme: 'light', showCents: true, zoom: 1,
            horizon: 'month', buysFood: true, streakOn: true, savingsOn: false, checkDay: 1, checkOn: true, noKonto: false };
 }
 function blank(){
@@ -463,8 +490,13 @@ function migrate(d){
   if(out.settings.horizon !== 'month' && out.settings.horizon !== 'week')
     out.settings.horizon = (d.recurring || []).some(r => r.type === 'in' && r.rhythm === 'week' && !r.validTo) ? 'week' : 'month';
   if(!(out.settings.zoom >= 1 && out.settings.zoom <= 2)) out.settings.zoom = 1;
+  // 2.4: „Wie mein Handy“ gibt es nicht mehr. Einmal übernehmen, was das Handy gerade zeigt, dann bleibt es.
+  if(out.settings.theme !== 'light' && out.settings.theme !== 'dark'){
+    let dk = false; try { dk = matchMedia('(prefers-color-scheme: dark)').matches; } catch(e){}
+    out.settings.theme = dk ? 'dark' : 'light';
+  }
   if(RELEASE){ out.settings.devMode = false; out.settings.testDate = null; }
-  out.looks = Object.assign({ g: 'ohne-ohne', p: 'normal', gNext: null, pNext: null, gNew: false }, d.looks || {});
+  out.looks = Object.assign({ g: 'ohne-ohne', p: 'normal', gNext: null, pNext: null, gNew: false, band: 'start' }, d.looks || {});
   delete out.settings.readAloud;
   out.pots = (d.pots || []).map(p => p.food
     ? { id: p.id || 'food', food: true, name: 'Mein Essen', amount: p.amount || 0, per: p.per || 'day' }
@@ -1101,19 +1133,30 @@ function gLookName(key){
   if(b === 'ohne') return G_HAIR_NAME[h];
   return `${G_HAIR_NAME[h]} mit ${G_BEARD_NAME[b]}`;
 }
-function goldiSvg(look, mood){
+function goldiSvg(look, mood, raw){
   const { h, b } = gParts(look), M = FIG.gMood[mood] || FIG.gMood.ask, H = FIG.gHair[h];
-  return H.pre + M.arms + FIG.gFace[0] + H.mid + FIG.gFace[1] + (b !== 'ohne' ? M.mouthB + FIG.gBeard[b] : M.mouth) + M.extra;
+  return (raw ? (x => x) : band)(H.pre + M.arms + FIG.gFace[0] + H.mid + FIG.gFace[1] + (b !== 'ohne' ? M.mouthB + FIG.gBeard[b] : M.mouth) + M.extra);
 }
 function goldiBackSvg(look){
   const { h, b } = gParts(look), H = FIG.gBackHair[h];
-  return (b !== 'ohne' ? FIG.gBackBeard[b] : '') + H.pre + FIG.gBackBase[0] + H.mid + FIG.gBackBase[1] + H.post;
+  return band((b !== 'ohne' ? FIG.gBackBeard[b] : '') + H.pre + FIG.gBackBase[0] + H.mid + FIG.gBackBase[1] + H.post);
+}
+/* ---------- Bandana-Farbe (2.4) ----------
+   Start: Goldi pinkes Bandana, Pinki goldenes ('start'). Beim Friseur bekommen beide eine neue Farbe,
+   immer beide dieselbe (nie Gold, nie Pink). Auch 'start' kann wieder vorkommen. Zählt nicht zur Sammlung. */
+const BANDS = { blau: '#4A90E2', gruen: '#3FB65A', lila: '#9A66D9', rot: '#E0453F', tuerkis: '#22BDB0', orange: '#F08A24' };
+const BAND_KEYS = ['start', ...Object.keys(BANDS)];
+const BAND_RE = /(<path d="(?:M154 84 L176 72|M154 88 L174 104|M44 86 Q100 58 158 80|M156 86 Q100 58 42 80|M46 84 L24 72|M46 88 L26 104|M146 80 L170 68|M146 86 L167 101|M48 84 Q100 62 152 82 L152 92|M54 80 L30 68|M54 86 L33 101)[^"]*" fill=")#[0-9A-Fa-f]{6}/g;
+function curBand(){ return (typeof S !== 'undefined' && S && S.looks && BANDS[S.looks.band]) ? S.looks.band : 'start'; }
+function band(svg, key){
+  const k = key || curBand();
+  return k === 'start' || !BANDS[k] ? svg : svg.replace(BAND_RE, '$1' + BANDS[k]);
 }
 const P_LOOKS = ['normal','dutt','locken','irokese','langehaare','pony','schleife'];
 const P_LOOK_NAME = { normal:'Normal', dutt:'Dutt', locken:'Locken', irokese:'Irokese', langehaare:'Lange Haare', pony:'Pony', schleife:'Schleife' };
 function pinkiSvg(look, mood){
   const P = FIG.pinki[look] || FIG.pinki.normal;
-  return mood === 'proud' ? P.proud : P.ask;
+  return band(mood === 'proud' ? P.proud : P.ask);
 }
 const curLook = () => (typeof S !== 'undefined' && S && S.looks) ? S.looks : { g: 'ohne-ohne', p: 'normal' };
 function goldi(mood, look){ return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${goldiSvg(look || curLook().g, mood || 'ask')}</svg>`; }
@@ -1121,10 +1164,10 @@ function pinki(mood, look){ return `<svg viewBox="0 0 200 200" xmlns="http://www
 /* Tschüss-Szene: beide von hinten, mit Frisur und Bart von heute */
 function byeScene(gl, pl){
   const L = curLook(), sc = FIG.scene, P = FIG.pinki[pl || L.p] || FIG.pinki.normal;
-  return `<svg viewBox="${sc.vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${sc.pre}<g transform="translate(20 40)">${goldiBackSvg(gl || L.g)}</g><g transform="translate(140 44)">${P.back}</g>${sc.post}</svg>`;
+  return `<svg viewBox="${sc.vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${sc.pre}<g transform="translate(20 40)">${goldiBackSvg(gl || L.g)}</g><g transform="translate(140 44)">${band(P.back)}</g>${sc.post}</svg>`;
 }
 /* App-Symbol bleibt immer gleich: Goldi ohne alles, jubelnd */
-function goldiIcon(){ return goldi('cheer', 'ohne-ohne'); }
+function goldiIcon(){ return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${goldiSvg('ohne-ohne', 'cheer', true)}</svg>`; }
 
 /* ---------- Lustige Sprüche (ausgesucht nach Jessis Rückmeldung) ----------
    Nie in roten Warnungen. Höchstens 1 Spruch pro Tag (außer Friseur und Tschüss). */
@@ -1146,7 +1189,20 @@ function funToday(){
   S.funDay = today(); save(); return true;
 }
 /* Alle 30 Kombis aus Frisur + Bart. „Ohne alles“ ist nur der Start-Look, der Friseur macht immer etwas Neues. */
-const G_LOOKS = G_HAIR.flatMap(h => G_BEARD.map(b => `${h}-${b}`)).filter(k => k !== 'ohne-ohne');
+/* 2.4: Goldi hat 11 Frisuren, die sich auch klein deutlich unterscheiden (Start „Ohne alles“ + 10 beim Friseur). */
+const G_LOOKS = ['strubbel-ohne', 'dreihaare-ohne', 'wuschel-ohne', 'glatze-ohne', 'ohne-walross', 'ohne-zwirbel', 'ohne-hufeisen',
+  'wuschel-wolke', 'glatze-zwirbel', 'strubbel-hufeisen'];
+const G_ALL = ['ohne-ohne', ...G_LOOKS];
+/* Alte Looks (2.3 hatte 30) auf einen der neuen umrechnen */
+function normLook(key){
+  key = G_OLD[key] || key || 'ohne-ohne';
+  if(G_ALL.includes(key)) return key;
+  const { h, b } = gParts(key);
+  const hh = h === 'halbglatze' ? 'glatze' : h;
+  if(hh !== 'ohne' && G_ALL.includes(`${hh}-ohne`) && (b === 'ohne' || !G_ALL.includes(`ohne-${b}`) || h === 'halbglatze')) return `${hh}-ohne`;
+  if(G_ALL.includes(`ohne-${b}`)) return `ohne-${b}`;
+  return b === 'wolke' ? 'wuschel-wolke' : 'ohne-ohne';
+}
 
 /* ---------- Friseur (Version 2.2): Belohnung fürs Benutzen, nie eine Strafe ----------
    Alle Zahlen stehen hier an einer Stelle. */
@@ -1162,12 +1218,21 @@ const FRISEUR = {
   hintChance: 0.4
 };
 const rndInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/* Noch nicht gesehene Frisuren kommen öfter dran (Gewicht 3), gesehene seltener (Gewicht 1). */
+const FR_NEW_WEIGHT = 3;
+function pickWeighted(list, seen){
+  const w = list.map(k => seen.includes(k) ? 1 : FR_NEW_WEIGHT), tot = w.reduce((a, b) => a + b, 0);
+  let r = Math.random() * tot;
+  for(let i = 0; i < list.length; i++){ r -= w[i]; if(r < 0) return list[i]; }
+  return list[list.length - 1];
+}
 function frState(){
   const t = today();
   if(!S.fr || typeof S.fr !== 'object') S.fr = { g: 0, p: 0, gNeed: rndInt(FRISEUR.gMin, FRISEUR.gMax), pNeed: rndInt(FRISEUR.pMin, FRISEUR.pMax),
     gLast: t, pLast: t, visits: 0, gDue: false, pDue: false, openDay: null, eDay: null, eCount: 0, hintDay: null, seenG: [], seenP: [] };
   const F = S.fr, L = S.looks;
-  if(G_OLD[L.g]) L.g = G_OLD[L.g];
+  L.g = normLook(L.g);
+  F.seenG = [...new Set((F.seenG || []).map(normLook))].filter(k => G_ALL.includes(k));
   if(!F.seenG.includes(L.g)) F.seenG.push(L.g);
   if(!F.seenP.includes(L.p)) F.seenP.push(L.p);
   return F;
@@ -1195,8 +1260,9 @@ function frApply(t, red){
   const joint = F.visits % FRISEUR.jointEvery === 0;
   const doG = F.gDue || joint, doP = F.pDue || joint;
   const L = S.looks;
-  if(doG){ L.g = pick(G_LOOKS.filter(x => x !== L.g)); F.g = 0; F.gNeed = rndInt(FRISEUR.gMin, FRISEUR.gMax); F.gLast = t; F.gDue = false; if(!F.seenG.includes(L.g)) F.seenG.push(L.g); }
-  if(doP){ L.p = pick(P_LOOKS.filter(x => x !== L.p)); F.p = 0; F.pNeed = rndInt(FRISEUR.pMin, FRISEUR.pMax); F.pLast = t; F.pDue = false; if(!F.seenP.includes(L.p)) F.seenP.push(L.p); }
+  if(doG || doP) L.band = pick(BAND_KEYS.filter(x => x !== (L.band || 'start')));
+  if(doG){ L.g = pickWeighted(G_LOOKS.filter(x => x !== L.g), F.seenG); F.g = 0; F.gNeed = rndInt(FRISEUR.gMin, FRISEUR.gMax); F.gLast = t; F.gDue = false; if(!F.seenG.includes(L.g)) F.seenG.push(L.g); }
+  if(doP){ L.p = pickWeighted(P_LOOKS.filter(x => x !== L.p), F.seenP); F.p = 0; F.pNeed = rndInt(FRISEUR.pMin, FRISEUR.pMax); F.pLast = t; F.pDue = false; if(!F.seenP.includes(L.p)) F.seenP.push(L.p); }
   save();
   return { g: doG, p: doP, joint: doG && doP };
 }
@@ -1216,15 +1282,15 @@ function sic(name, size){ return `<span class="sic"${size ? ` style="width:${siz
 function goldiPoseSvg(pose, mood, look){
   const { h, b } = gParts(look || curLook().g), H = FIG.gHair[h], M = FIG.gMood[mood] || FIG.gMood.happy, P = FIG2.pose[pose];
   const extra = mood === 'worried' ? FIG2.drop : mood === 'ask' ? FIG2.qLeft : '';
-  return H.pre + P.arms + FIG.gFace[0] + H.mid + FIG.gFace[1] + (b !== 'ohne' ? M.mouthB + FIG.gBeard[b] : M.mouth) + extra + P.front;
+  return band(H.pre + P.arms + FIG.gFace[0] + H.mid + FIG.gFace[1] + (b !== 'ohne' ? M.mouthB + FIG.gBeard[b] : M.mouth) + extra + P.front);
 }
 function goldiPose(pose, mood, look){ return svg200(goldiPoseSvg(pose, mood, look)); }
 function hugSvgInner(gl, pl){
   const { h, b } = gParts(gl || curLook().g), H = FIG.gHair[h], M = FIG.gMood.cheer, X = FIG2.hug;
   const g = H.pre + X.armUpL + FIG.gFace[0] + H.mid + FIG.gFace[1] + (b !== 'ohne' ? M.mouthB + FIG.gBeard[b] : M.mouth);
-  return X.pre + `<g transform="translate(140 46)">${X.pinki[pl || curLook().p] || X.pinki.normal}</g><g transform="translate(16 40)">${g}</g>` + X.post;
+  return X.pre + `<g transform="translate(140 46)">${band(X.pinki[pl || curLook().p] || X.pinki.normal)}</g><g transform="translate(16 40)">${band(g)}</g>` + X.post;
 }
-function pinkiWave(pl){ return svg200(FIG2.hug.pinki[pl || curLook().p] || FIG2.hug.pinki.normal); }
+function pinkiWave(pl){ return svg200(band(FIG2.hug.pinki[pl || curLook().p] || FIG2.hug.pinki.normal)); }
 function hugSvg(gl, pl){ return `<svg viewBox="0 30 364 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${hugSvgInner(gl, pl)}</svg>`; }
 function byeLines(){
   if(!funOn()) return { g: 'Tschüss! Bis bald!', p: 'Mach’s gut!' };
@@ -1335,12 +1401,11 @@ function vibrate(){ try { navigator.vibrate && navigator.vibrate(30); } catch(e)
 
 function applyTheme(){
   const th = S.settings.theme;
-  const dark = th === 'dark' || (th === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = th === 'dark';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.style.setProperty('--fs', '18px');
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = dark ? '#121417' : '#F3F6F4';
 }
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); }); } catch(e){}
 
 /* ---------- Bausteine ---------- */
 /* Feste Leisten (oben: Datum, Flamme, ?, Menü · unten auf Start: 3 große Knöpfe).
@@ -1560,19 +1625,19 @@ function badgeHtml(){
     return `<div class="badge ${on ? '' : 'off'}"><div class="c" style="background:${b.col}">${ic(on ? b.icon : 'lock')}</div>${b.label}</div>`;
   }).join('')}</div>
     <div style="margin-top:14px;display:flex;gap:10px;align-items:center" id="looksRow"><div style="width:54px;height:54px;flex:none">${goldi('happy')}</div>
-      <div style="flex:1;min-width:0">Goldis Frisuren: <b>${F.seenG.length} von 30</b><br>Pinkis Frisuren: <b>${F.seenP.length} von 7</b></div></div>
+      <div style="flex:1;min-width:0">Goldis Frisuren: <b>${F.seenG.length} von ${G_ALL.length}</b><br>Pinkis Frisuren: <b>${F.seenP.length} von ${P_LOOKS.length}</b></div></div>
       <button class="btn" data-a="openLooks" style="margin-top:10px">${ic('scissors')} Frisuren-Sammlung ansehen</button></div>`;
 }
 /* Frisuren-Sammlung: gesehene Frisuren bunt, andere mit Schloss (nicht mit dem Fragezeichen vom Hilfe-Knopf) */
 function looksSheet(){
   const F = frState();
-  const g = ['ohne-ohne', ...G_LOOKS].map(k => F.seenG.includes(k)
+  const g = G_ALL.map(k => F.seenG.includes(k)
     ? `<div class="lk" title="${esc(gLookName(k))}">${goldi('happy', k)}</div>` : `<div class="lk off" aria-label="Noch nicht gesehen">${ic('lock')}</div>`).join('');
   const p = P_LOOKS.map(k => F.seenP.includes(k) ? `<div class="lk" title="${P_LOOK_NAME[k]}">${pinki('proud', k)}</div>` : `<div class="lk off" aria-label="Noch nicht gesehen">${ic('lock')}</div>`).join('');
   return `<div class="grip"></div><h1 style="font-size:1.35em">Frisuren-Sammlung</h1>
     <p class="muted">Wenn du die App benutzt, gehen Goldi und Pinki manchmal zum Friseur.</p>
-    <h2>Goldis Frisuren: ${F.seenG.length} von 30</h2><div class="looks">${g}</div>
-    <h2>Pinkis Frisuren: ${F.seenP.length} von 7</h2><div class="looks">${p}</div>
+    <h2>Goldis Frisuren: ${F.seenG.length} von ${G_ALL.length}</h2><div class="looks">${g}</div>
+    <h2>Pinkis Frisuren: ${F.seenP.length} von ${P_LOOKS.length}</h2><div class="looks">${p}</div>
     <button class="btn gold big" data-a="closeSheet">Fertig</button>`;
 }
 
@@ -1879,6 +1944,55 @@ function vSay(){
     <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Abbrechen</button><button class="btn gold" data-a="sayDone">${ic('check')} Fertig</button></div>${navbar('')}`;
 }
 
+/* ---------- Scheine und Münzen (2.4): vereinfachte Bildchen, keine echten Kopien ----------
+   Scheine: eine Seite, echte Grundfarbe, angedeutetes Tor/Fenster, große Zahl. Größerer Wert = etwas größerer Schein.
+   Münzen: echte Farben (Kupfer, Gold, Silber, 1 € und 2 € zweifarbig), Größe leicht wie in echt. */
+const NOTE_ART = {
+  500:   { c: '#B9BDB4', d: '#8E948A', w: 112, h: 60 },
+  1000:  { c: '#EE8A78', d: '#C9604E', w: 118, h: 62 },
+  2000:  { c: '#7FB2E5', d: '#4D86C2', w: 124, h: 64 },
+  5000:  { c: '#F5A955', d: '#D07F27', w: 130, h: 66 },
+  10000: { c: '#86C98F', d: '#4F9E5C', w: 136, h: 68 },
+  20000: { c: '#E3C05E', d: '#B8902E', w: 142, h: 70 }
+};
+function noteSvg(v){
+  const A = NOTE_ART[v], w = A.w, h = A.h, n = String(v / 100);
+  // vereinfacht, nur eine Seite: Sternenkreis oben links, Tor-Bogen, Brücke unten, Wert in der Ecke und groß rechts
+  const ax = w * 0.2, aw = h * 0.5, ay = h * 0.2, ah = h * 0.56;
+  const stars = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${(14 + 8 * Math.cos(a)).toFixed(1)}" cy="${(14 + 8 * Math.sin(a)).toFixed(1)}" r="1.4" fill="#F7E27A"/>`; }).join('');
+  const bx = w * 0.06, bw = w * 0.5, by = h - 9;
+  return `<svg viewBox="-3 -3 ${w + 6} ${h + 6}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<rect x="0" y="0" width="${w}" height="${h}" rx="7" fill="${A.c}" stroke="#000" stroke-width="3.5"/>
+<path d="M4 ${h * 0.7} Q${w * 0.3} ${h * 0.45} ${w * 0.62} ${h * 0.62} T${w - 4} ${h * 0.5}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="5"/>
+<rect x="${w * 0.6}" y="2" width="6" height="${h - 4}" fill="${A.d}" opacity=".45"/>
+<rect x="5" y="5" width="18" height="18" rx="9" fill="#2F4FA8" opacity=".85"/>${stars}
+<path d="M${ax} ${ay + ah} V${ay + aw / 2} A${aw / 2} ${aw / 2} 0 0 1 ${ax + aw} ${ay + aw / 2} V${ay + ah} Z" fill="#fff" fill-opacity=".5" stroke="${A.d}" stroke-width="2.5"/>
+<path d="M${ax + aw * 0.3} ${ay + ah} V${ay + aw * 0.62} A${aw * 0.2} ${aw * 0.2} 0 0 1 ${ax + aw * 0.7} ${ay + aw * 0.62} V${ay + ah} Z" fill="${A.d}" opacity=".55"/>
+<path d="M${bx} ${by} Q${bx + bw / 4} ${by - 8} ${bx + bw / 2} ${by} Q${bx + bw * 3 / 4} ${by - 8} ${bx + bw} ${by} M${bx} ${by} H${bx + bw}" fill="none" stroke="${A.d}" stroke-width="2.2"/>
+<text x="${w - 8}" y="${h * 0.64}" text-anchor="end" font-family="Nunito, Arial, sans-serif" font-weight="900" font-size="${h * 0.5}" fill="#16201B" stroke="#fff" stroke-width="3" paint-order="stroke">${n}</text>
+<text x="${w - 9}" y="${h - 7}" text-anchor="end" font-family="Nunito, Arial, sans-serif" font-weight="900" font-size="${h * 0.19}" fill="#16201B">EURO</text>
+</svg>`;
+}
+const COPPER = ['#D98A55', '#A9572B'], GOLD = ['#F2C94C', '#C3962A'], SILVER = ['#DDE1E6', '#9DA4AD'];
+const COIN_ART = {
+  1:   { mm: 16.25, m: COPPER }, 2: { mm: 18.75, m: COPPER }, 5: { mm: 21.25, m: COPPER },
+  10:  { mm: 19.75, m: GOLD }, 20: { mm: 22.25, m: GOLD }, 50: { mm: 24.25, m: GOLD },
+  100: { mm: 23.25, ring: GOLD, m: SILVER }, 200: { mm: 25.75, ring: SILVER, m: GOLD }
+};
+const coinSize = v => Math.round(50 + (COIN_ART[v].mm - 16.25) * 3);
+function coinSvg(v){
+  const A = COIN_ART[v], s = coinSize(v), r = 50, euro = v >= 100;
+  const top = euro ? String(v / 100) : String(v), unit = euro ? 'EURO' : 'CENT';
+  const outer = A.ring || A.m, inner = A.m;
+  return `<svg viewBox="-4 -4 108 108" width="${s}" height="${s}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="50" cy="50" r="${r}" fill="${outer[0]}" stroke="#000" stroke-width="5"/>
+<circle cx="50" cy="50" r="${r - 7}" fill="none" stroke="${outer[1]}" stroke-width="2.5" stroke-dasharray="3 4"/>
+${A.ring ? `<circle cx="50" cy="50" r="${r - 15}" fill="${inner[0]}" stroke="${inner[1]}" stroke-width="3"/>` : ''}
+<text x="50" y="${euro ? 62 : 57}" text-anchor="middle" font-family="Nunito, Arial, sans-serif" font-weight="900" font-size="${euro ? 40 : top.length > 1 ? 36 : 42}" fill="#16201B">${top}</text>
+<text x="50" y="${euro ? 76 : 79}" text-anchor="middle" font-family="Nunito, Arial, sans-serif" font-weight="900" font-size="${euro ? 11 : 15}" fill="#16201B">${unit}</text>
+</svg>`;
+}
+
 /* ---------- Wochen-Check / Geld korrigieren ---------- */
 function vCount(){
   const K = V.count, c = calcAt(S, today());
@@ -1892,13 +2006,16 @@ function vCount(){
     // Zähl-Hilfe: auf Scheine und Münzen tippen, die App rechnet zusammen
     const tot = sum(K.coins || [], x => x);
     const cnt = v => (K.coins || []).filter(x => x === v).length;
-    const tile = (v, note) => `<button class="cnt ${note ? 'note' : 'coinb'}" data-a="cntCoin" data-v="${v}" aria-label="${money(v, true)}">${v >= 100 ? `${v / 100} €` : `${v} Cent`}${cnt(v) ? `<em>${cnt(v)}</em>` : ''}</button>`;
+    const nm = v => v >= 100 ? `${v / 100}-Euro-${v >= 500 ? 'Schein' : 'Münze'}` : `${v}-Cent-Münze`;
+    const tile = (v, note) => { const k = cnt(v);
+      return `<div class="cit ${note ? 'cnote' : 'ccoin'}"><button class="cnt2" data-a="cntCoin" data-v="${v}" aria-label="${nm(v)}${k ? `, ${k} Stück` : ''}">${note ? noteSvg(v) : coinSvg(v)}${k ? `<em>${k}</em>` : ''}</button>
+        <button class="cntminus" data-a="cntMinus" data-v="${v}" aria-label="Eine ${nm(v)} weniger" ${k ? '' : 'style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>−</button></div>`; };
     return `<div class="screen" style="padding-bottom:110px">${head}
-      <div class="setup-head"><div class="fig" style="width:70px;height:70px">${goldi('ask')}</div><div class="bubble">Tipp für jeden Schein und jede Münze einmal.<span class="sub">Ich rechne zusammen.</span></div></div>
-      <div class="amount" id="helpSum">${money(tot, true)}</div>
-      <h2 style="margin:0">Scheine</h2><div class="cntgrid">${[500, 1000, 2000, 5000, 10000, 20000].map(v => tile(v, true)).join('')}</div>
-      <h2 style="margin:0">Münzen</h2><div class="cntgrid">${[200, 100, 50, 20, 10, 5, 2, 1].map(v => tile(v, false)).join('')}</div>
-      <button class="btn" data-a="cntUndo" ${(K.coins || []).length ? '' : 'disabled'}>${ic('back')} Letzten Tipp löschen</button></div>
+      <div class="setup-head"><div class="fig" style="width:70px;height:70px">${goldi('ask')}</div><div class="bubble">Tipp für jeden Schein und jede Münze einmal.<span class="sub">Ich rechne zusammen. Mit dem Minus nimmst du einen weg.</span></div></div>
+      <div class="helpsum" id="helpSumBox"><span>Zusammen:</span><b class="num" id="helpSum">${money(tot, true)}</b></div>
+      <h2 style="margin:0">Scheine</h2><div class="notegrid">${[500, 1000, 2000, 5000, 10000, 20000].map(v => tile(v, true)).join('')}</div>
+      <h2 style="margin:0">Münzen</h2><div class="coingrid">${[200, 100, 50, 20, 10, 5, 2, 1].map(v => tile(v, false)).join('')}</div>
+      <button class="btn" data-a="cntReset" id="cntResetBtn" ${(K.coins || []).length ? '' : 'disabled'}>${ic('back')} Nochmal von vorne zählen</button></div>
       <div class="flowbar" style="bottom:calc(10px + env(safe-area-inset-bottom))"><button class="btn" data-a="cntHelpBack">${ic('back')} Zurück</button><button class="btn gold" data-a="cntHelpDone">${ic('check')} Fertig</button></div>`;
   }
   if(K.step === 'bar') return `<div class="screen" style="padding-bottom:110px">${head}
@@ -1931,29 +2048,29 @@ function vCal(){
   const sd = S.start ? S.start.date : t;
   const items = [];
   for(const b of S.bookings) if(b.date >= mS && b.date <= mE && b.date >= sd) items.push({ ...b, rec: false });
-  for(const x of recList(S, mS, mE)) items.push({ id: 'rec:' + x.r.id, date: x.date, type: x.r.type, amount: x.r.amount, text: x.r.name, rec: true });
+  for(const x of recList(S, mS, mE)) items.push({ id: 'rec:' + x.r.id, date: x.date, type: x.r.type, amount: x.r.amount, text: x.r.name, rec: true, rh: x.r });
   const byDay = {}; for(const x of items) (byDay[x.date] = byDay[x.date] || []).push(x);
-  let html = '', gap = [];
-  const flush = () => { if(!gap.length) return; html += `<div class="gap">${gap.length === 1 ? `${gap[0]}.` : `${gap[0]}. bis ${gap[gap.length - 1]}.`} ${MON[m - 1]}: nichts eingetragen</div>`; gap = []; };
+  let html = '';
+  // 2.4: Jeder Tag hat eine eigene Zeile. Leere Tage sind schmal und grau. Nach jedem Sonntag ein dünner Strich.
+  const rhText = r => r.rhythm === 'week' ? `jeden ${WD[r.weekday]}` : r.rhythm === 'year' ? 'jedes Jahr' : 'jeden Monat';
   for(let d = 1; d <= n; d++){
     const s = ds(y, m, d), list = byDay[s] || [], isT = s === t, fut = s > t;
-    if(!list.length && !isT){ gap.push(d); continue; }
-    flush();
-    html += `<div class="day ${isT ? 'today' : ''}" ${isT ? 'id="todayRow"' : ''}><div class="dl"><b>${d}</b><small>${WD[wday(s)]}</small>${isT ? '<em>Heute</em>' : ''}</div>
+    if(!list.length && !isT) html += `<div class="day empty"><div class="dl"><b>${d}.</b><small>${WD[wday(s)]}</small></div></div>`;
+    else html += `<div class="day ${isT ? 'today' : ''}" ${isT ? 'id="todayRow"' : ''}><div class="dl"><b>${d}</b><small>${WD[wday(s)]}</small>${isT ? '<em>Heute</em>' : ''}</div>
       <div class="dtx">${list.length ? list.map(x => {
         const p = x.potId ? S.pots.find(q => q.id === x.potId) : null;
         const label = x.kind === 'save' ? 'In Pinki gesteckt' : x.kind === 'take' ? 'Aus Pinki genommen' : x.kind === 'buy' ? `Aus Pinki gekauft · ${esc(x.text)}` : p ? esc(p.name) + (x.text && x.text !== p.name ? ` · ${esc(x.text)}` : '') : esc(x.text);
         return `<button class="ci ${x.kind === 'buy' ? 'in' : x.type} ${fut ? 'later' : ''}" data-a="cItem" data-v="${esc(x.id)}">${x.rec ? `<span class="ar">${svg200(FIG2.icons[x.type === 'in' ? 'regel' : 'fix'])}</span>` : x.kind ? ic('pig') : x.type === 'out' ? ic('cart') : ic('coin')}
-          <span class="w"><span class="amt">${x.kind === 'buy' ? '' : x.type === 'in' ? '+\u00A0' : '−\u00A0'}${money(x.amount)}</span><span class="lbl">${fut ? '<b>kommt noch</b> · ' : ''}${label}</span></span></button>`;
+          <span class="w"><span><span class="amt ${x.rec ? 'big' : ''}">${x.kind === 'buy' ? '' : x.type === 'in' ? '+ ' : '− '}${money(x.amount)}</span>${fut ? '<span class="tag">kommt noch</span>' : ''}</span><span class="lbl">${label}</span>${x.rec ? `<span class="rh">${rhText(x.rh)}</span>` : ''}</span></button>`;
       }).join('') : '<span class="muted small" style="padding:10px 0">Heute noch nichts eingetragen.</span>'}</div></div>`;
+    if(wday(s) === 0 && d < n) html += '<hr class="wk">';
   }
-  flush();
   const ins = sum(items.filter(x => x.type === 'in' && !x.kind && x.date <= t)), outs = sum(items.filter(x => x.type === 'out' && !x.kind && x.date <= t));
   const before = S.start && mE < S.start.date;
   return `<div class="screen nav">
     <div class="top"><h1>Kalender</h1></div>${helpBtn('cal')}
     <div class="daterow" id="calNav"><button class="btn" data-a="calMonth" data-v="-1" aria-label="Monat davor">${ic('back')}</button><div class="d" style="font-size:1.2em">${MON[m - 1]} ${y}</div><button class="btn" data-a="calMonth" data-v="1" aria-label="Monat danach">${ic('next')}</button></div>
-    <div class="row small" style="flex-wrap:wrap;gap:6px 10px"><span class="ci out" style="min-height:0;width:auto;padding:4px 10px;cursor:default;white-space:nowrap">Geld ausgegeben</span><span class="ci in" style="min-height:0;width:auto;padding:4px 10px;cursor:default;white-space:nowrap">Geld bekommen</span><span style="display:flex;align-items:center;gap:4px"><span class="ar" style="width:22px;height:22px;display:inline-block">${svg200(FIG2.icons.regel)}</span><span class="ar" style="width:22px;height:22px;display:inline-block">${svg200(FIG2.icons.fix)}</span> regelmäßig</span></div>
+    <div class="row small" style="flex-wrap:wrap;gap:6px 10px"><span class="ci out" style="min-height:0;width:auto;padding:4px 10px;cursor:default;white-space:nowrap">Geld ausgegeben</span><span class="ci in" style="min-height:0;width:auto;padding:4px 10px;cursor:default;white-space:nowrap">Geld bekommen</span><span style="display:flex;align-items:center;gap:4px"><span class="legar">${svg200(FIG2.icons.regel)}</span><span class="legar">${svg200(FIG2.icons.fix)}</span> regelmäßig</span></div>
     ${before ? `<p class="note">In diesem Monat hast du die App noch nicht benutzt.</p>` : `<div class="days" id="calDays">${html}</div>`}
     ${!before && items.length ? `<div class="card flat"><div class="kv"><span>Geld bekommen im ${MON[m - 1]}${mE > t ? ' (bis heute)' : ''}</span><b class="num">${money(ins)}</b></div><div class="kv"><span>Geld ausgegeben im ${MON[m - 1]}${mE > t ? ' (bis heute)' : ''}</span><b class="num">${money(outs)}</b></div></div>` : ''}
   </div>${navbar('cal')}`;
@@ -2016,7 +2133,7 @@ function vSave(){
 function vWelcome(){
   return `<div class="screen welcome">
     <div class="fig">${goldi('cheer')}</div>
-    <h1 style="font-size:2em">Mein Geld <span class="betatag">Beta</span></h1>
+    <h1 style="font-size:2em">Mein Geld <span class="betatag">Beta 2.4</span></h1>
     <div class="bubble" style="flex:none">Hi, ich bin Goldi! Ich helfe dir, dein Geld im Blick zu behalten.</div>
     <button class="btn gold big" style="max-width:320px" data-a="startSetup">Los geht's ${ic('next')}</button>
     <button class="btn" style="max-width:320px" data-a="openRestore" id="welcomeRestore">${ic('back')} Ich habe meine Daten schon gesichert</button>
@@ -2318,23 +2435,19 @@ function vSettings(){
   const others = S.pots.filter(p => !p.food);
   const opt = (a, val, cur, label) => `<button class="btn ${cur === val ? 'sel' : ''}" data-a="${a}" data-v="${val}">${cur === val ? ic('check') : ''}${label}</button>`;
   const c = S.setupDone ? calcAt(S, t) : null;
-  const kv = (k, v, cls) => `<div class="kv"><span>${k}</span><b class="${cls || ''}">${v}</b></div>`;
+  const kv = (k, v, cls) => `<div class="kv"><span>${k}</span><b class="${cls || ''}${/€$/.test(v) ? ' num' : ''}">${v}</b></div>`;
   const H = (icon, title, id) => `<h2 class="ih"${id ? ` id="${id}"` : ''}>${icon}<span>${title}</span></h2>`;
   const gp = (pose, mood) => `<span class="sic">${goldiPose(pose, mood)}</span>`;
   return `<div class="screen nav set">
     <div class="top"><h1>Einstellungen</h1></div>${helpBtn('settings')}
-    ${st.devMode ? `<div class="card warn" id="testBox"><p><b>Test-Modus:</b> ${fmtDate(t)}</p><div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" data-a="shiftDay" data-v="-1">${ic('back')} Tag</button><button class="btn small" data-a="shiftDay" data-v="1">Tag ${ic('next')}</button><button class="btn small" data-a="shiftDay" data-v="7">Woche ${ic('next')}</button></div></div>` : ''}
+    ${st.devMode ? `<div class="card warn" id="testBox"><p><b>Test-Modus:</b> ${fmtDate(t)}</p><p class="small" id="backInfo" style="font-family:monospace;font-size:.72em;overflow-wrap:anywhere">${backInfoText()}</p><div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" data-a="shiftDay" data-v="-1">${ic('back')} Tag</button><button class="btn small" data-a="shiftDay" data-v="1">Tag ${ic('next')}</button><button class="btn small" data-a="shiftDay" data-v="7">Woche ${ic('next')}</button></div></div>` : ''}
 
-    <div class="card">${H(sic('aussehen'), 'Aussehen')}<div class="list">
-      <div class="sw">${opt('setTheme', 'light', st.theme, 'Hell')}${opt('setTheme', 'dark', st.theme, 'Dunkel')}</div>${opt('setTheme', 'auto', st.theme, 'Wie mein Handy')}
-    </div></div>
-    <div class="card">${H(sic('cent'), 'Cent anzeigen')}<div class="sw">${opt('setCents', 'yes', st.showCents ? 'yes' : 'no', 'Ja (12,50 €)')}${opt('setCents', 'no', st.showCents ? 'yes' : 'no', 'Nein (13 €)')}</div></div>
+    <h2 class="sec" id="secHilfe">Hilfe</h2>
+    <div class="card" id="fixCard">${H(gp('zaehlt', 'ask'), 'Mein Geld stimmt nicht')}
+      <p class="muted" style="margin-bottom:10px">Zähl dein Geld. Dann kannst du die App korrigieren.</p>
+      <button class="btn" data-a="startCount" data-v="corr">Geld korrigieren</button></div>
 
-    <div class="card">${H(gp('winkt', 'happy'), 'Dein Name')}<div class="row" style="align-items:center"><b style="flex:1;font-size:1.2em;overflow-wrap:anywhere;min-width:0">${esc(S.profile.name)}</b><button class="btn small" data-a="gName">Ändern</button></div></div>
-    <div class="card">${H(sic('biswann'), 'Bis wann muss dein Geld reichen?')}<div class="list">
-      ${opt('setH', 'month', st.horizon, 'Bis zum Monatsende')}${opt('setH', 'week', st.horizon, 'Bis Sonntag')}
-      <p class="muted">${week ? 'Du bekommst dein Geld jede Woche. Die Woche geht von Montag bis Sonntag.' : 'Du bekommst dein Geld einmal im Monat.'}</p>
-    </div></div>
+    <h2 class="sec" id="secGeld">Mein Geld</h2>
     <div class="card">${H(sic('regel'), 'Regelmäßig Geld bekommen')}${recList('in')}</div>
     ${week ? '' : `<div class="card">${H(sic('fix'), 'Feste Kosten')}${recList('out')}</div>`}
 
@@ -2349,6 +2462,15 @@ function vSettings(){
       ${others.length < 5 ? `<button class="btn" data-a="gNewPot">${ic('plus')} Neuer Topf</button>` : '<p class="muted">Du hast schon 5 Töpfe. Mehr geht nicht.</p>'}
     </div></div>
 
+    <div class="card">${H(sic('biswann'), 'Bis wann muss dein Geld reichen?')}<div class="list">
+      ${opt('setH', 'month', st.horizon, 'Bis zum Monatsende')}${opt('setH', 'week', st.horizon, 'Bis Sonntag')}
+      <p class="muted">${week ? 'Du bekommst dein Geld jede Woche. Die Woche geht von Montag bis Sonntag.' : 'Du bekommst dein Geld einmal im Monat.'}</p>
+    </div></div>
+    <h2 class="sec" id="secPG">Pinki und Goldi</h2>
+    <div class="card">${H(sic('sparen'), 'Sparen mit Pinki')}<div class="list">
+      <p class="muted">Dafür brauchst du ein echtes Sparschwein oder eine Spardose zu Hause.</p>
+      <div class="sw">${opt('setSave', 'yes', st.savingsOn ? 'yes' : 'no', 'An')}${opt('setSave', 'no', st.savingsOn ? 'yes' : 'no', 'Aus')}</div></div></div>
+
     <div class="card" id="checkCard">${H(gp('daumen', 'happy'), 'Wochen-Check')}<div class="list">
       <p class="muted">Einmal in der Woche zählst du dein Geld. Dann sehen wir, ob die App stimmt.</p>
       <div class="sw">${opt('setCheckOn', 'yes', st.checkOn !== false ? 'yes' : 'no', 'An')}${opt('setCheckOn', 'no', st.checkOn !== false ? 'yes' : 'no', 'Aus')}</div>
@@ -2356,10 +2478,6 @@ function vSettings(){
       <div class="grid2">${[1,2,3,4,5,6,0].map(w => `<button class="btn ${st.checkDay === w ? 'sel' : ''}" data-a="setCheckDay" data-v="${w}">${st.checkDay === w ? ic('check') : ''}${WD[w]}</button>`).join('')}</div>` : ''}
       <p class="muted">Hast du ein Konto bei einer Bank?</p>
       <div class="sw">${opt('setNoKonto', 'no', st.noKonto ? 'yes' : 'no', 'Ja')}${opt('setNoKonto', 'yes', st.noKonto ? 'yes' : 'no', 'Nein, nur Bargeld')}</div></div></div>
-
-    <div class="card">${H(sic('sparen'), 'Sparen mit Pinki')}<div class="list">
-      <p class="muted">Dafür brauchst du ein echtes Sparschwein oder eine Spardose zu Hause.</p>
-      <div class="sw">${opt('setSave', 'yes', st.savingsOn ? 'yes' : 'no', 'An')}${opt('setSave', 'no', st.savingsOn ? 'yes' : 'no', 'Aus')}</div></div></div>
 
     <div class="card">${H(`<span class="sic" style="width:78px;height:45px">${hugSvg()}</span>`, 'Lustige Sprüche')}<div class="list">
       <p class="muted">Goldi und Pinki sagen manchmal lustige Sprüche. Zum Beispiel beim Tschüss sagen.</p>
@@ -2369,16 +2487,20 @@ function vSettings(){
       <p class="muted">Oben steht, an wie vielen Tagen du die App schon benutzt hast.</p>
       <div class="sw">${opt('setStreak', 'yes', st.streakOn ? 'yes' : 'no', 'Zeigen')}${opt('setStreak', 'no', st.streakOn ? 'yes' : 'no', 'Nicht zeigen')}</div></div></div>
 
+    <h2 class="sec" id="secLook">So sieht die App aus</h2>
+    <div class="card">${H(gp('winkt', 'happy'), 'Dein Name')}<div class="row" style="align-items:center"><b style="flex:1;font-size:1.2em;overflow-wrap:anywhere;min-width:0">${esc(S.profile.name)}</b><button class="btn small" data-a="gName">Ändern</button></div></div>
+    <div class="card">${H(sic('aussehen'), 'Hell oder Dunkel')}<div class="list">
+      <div class="sw">${opt('setTheme', 'light', st.theme, 'Hell')}${opt('setTheme', 'dark', st.theme, 'Dunkel')}</div>
+    </div></div>
+    <div class="card">${H(sic('cent'), 'Cent anzeigen')}<div class="sw">${opt('setCents', 'yes', st.showCents ? 'yes' : 'no', 'Ja (12,50 €)')}${opt('setCents', 'no', st.showCents ? 'yes' : 'no', 'Nein (13 €)')}</div></div>
+
+    <h2 class="sec" id="secSafe">Sicherheit</h2>
     <div class="card">${H(sic('pin'), 'PIN')}<div class="list">
       <p class="muted">${hasPin() ? 'Die Einstellungen sind mit einer PIN geschützt.' : 'Mit einer PIN kann niemand aus Versehen etwas verstellen.'}</p>
       ${hasPin() ? `<button class="btn" data-a="pinStart">Neue PIN festlegen</button><button class="btn" data-a="pinRemove">PIN entfernen</button>` : `<button class="btn gold" data-a="pinStart">PIN festlegen</button>`}
     </div></div>
 
-    <div class="card">${H(gp('zaehlt', 'ask'), 'Mein Geld stimmt nicht')}
-      <p class="muted" style="margin-bottom:10px">Zähl dein Geld. Dann kannst du die App korrigieren.</p>
-      <button class="btn" data-a="startCount" data-v="corr">Geld korrigieren</button></div>
-
-    <div class="card">${H(sic('daten'), 'Daten')}<div class="list">
+    <div class="card">${H(sic('daten'), 'Daten sichern')}<div class="list">
       <button class="btn" data-a="backupStart">Daten sichern oder wiederherstellen</button>
       <button class="btn danger" data-a="reset">Alles löschen und neu anfangen</button></div></div>
 
@@ -2401,6 +2523,7 @@ function vSettings(){
       ${kv('Fehlt', money(c.totalMiss))}
       ${kv('Pinki', money(c.pinki))}
     </div>` : ''}</div>`}
+    <p class="version" id="appVersion">${APP_VERSION}</p>
   </div>${navbar('settings')}`;
 }
 
@@ -2421,7 +2544,9 @@ const TOURS = {
   cal: [{ sel: '#calDays', text: 'Hier siehst du jeden Tag, was du eingetragen hast. Tipp auf einen Eintrag. Dann kannst du ihn ändern.' },
         { sel: '#calNav', text: 'Mit den Pfeilen siehst du den Monat davor oder danach.' }],
   save: [{ sel: '#goalCard', text: 'Hier sparst du für dein Ziel. Ich bin dein echtes Sparschwein zu Hause. Die App merkt sich nur, wie viel drin ist.', who: 'pinki' }],
-  settings: [{ sel: '.screen h1', text: 'Hier stellst du alles ein. Manches geht nur mit PIN.' }],
+  settings: [{ sel: '.screen h1', text: 'Hier stellst du alles ein. Manches geht nur mit PIN.' },
+             { sel: '#fixCard', text: 'Ganz oben: Wenn dein Geld in der App nicht stimmt, tipp hier. Dann zählst du nach.' },
+             { sel: '#secGeld', text: 'Darunter: dein Geld, Mein Essen und deine Töpfe. Dann Pinki und Goldi, wie die App aussieht und die Sicherheit.' }],
   tx: [{ sel: '.screen h1', text: 'Hier trägst du Geld ein. Tipp an, wofür. Dann gib ein, wie viel. Zum Schluss fragt die App: Stimmt das?' }],
   say: [{ sel: '#sayText', text: 'Sag oder schreib, was es war und wie viel. Zum Beispiel: „Döner 7 Euro“. Immer nur einen Betrag.' },
         { sel: '.flowbar .gold', text: 'Dann tipp auf Fertig. Danach fragt die App: Stimmt das?' }],
@@ -2505,7 +2630,7 @@ function render(){
   applyZoom();
   const ch = document.getElementById('chrome');
   if(ch) document.documentElement.style.setProperty('--ch', ch.offsetHeight + 'px');
-  ensureGuard();
+  armBack();
   if(V.coins){ V.coins = false; flyCoins(); }
   autoTour();
   drawTour();
@@ -2550,20 +2675,56 @@ function byeCloseText(){
 function showBye(){
   V.bye = { lines: byeLines() }; V.sheet = null; V.modal = null;
   // Den Schutz-Eintrag im Verlauf wegnehmen: Dann geht die nächste Zurück-Taste aus der App raus.
+  if(cw){ const w = cw; cw = null; try { w.destroy(); } catch(e){} }
   if(guard){ dropping = true; guard = false; try { history.back(); } catch(e){ dropping = false; } }
   render();
 }
 function byeBack(){ V.bye = null; V.view = 'home'; render(); window.scrollTo(0, 0); }
-/* Schutz-Eintrag im Verlauf, damit die Zurück-Taste in der App bleibt. Chrome überspringt Einträge, die vor dem
-   ersten Tippen angelegt wurden. Darum legen wir ihn erst an, wenn schon einmal getippt wurde. */
-function ensureGuard(){
-  if(guard || dropping || V.bye || V.view === 'welcome' || !S.setupDone) return;
+/* Zurück-Taste (2.4). Recherche Dezember 2026:
+   - Chrome überspringt beim Zurück alle Verlaufs-Einträge einer Seite, sobald die Seite einen Eintrag OHNE frisches Tippen
+     anlegt („History Manipulation Intervention“). Nach einem Zurück zählt ein früheres Tippen nicht mehr. In 2.3 hat render()
+     nach dem Zurück sofort einen neuen Eintrag angelegt (hasBeenActive bleibt ja true) → Chrome hat danach alles übersprungen
+     → die App ging zu.
+   - Darum: Wo es geht, benutzt die App CloseWatcher (Chrome ab Version 120, auch Android). Die Zurück-Taste schließt dann
+     zuerst den „Wächter“ statt die Seite zu verlassen. Kein Eintrag im Verlauf nötig.
+   - Sonst (ältere Browser): Eintrag im Verlauf nur mit frischem Tippen (userActivation.isActive), nie aus render() nach einem Zurück.
+   Auf Start: Zurück → Tschüss-Seite. Auf der Tschüss-Seite gibt es keinen Schutz mehr → nächstes Zurück macht die App zu. */
+const BACK_CW = typeof CloseWatcher === 'function' && !/[?&]back=history/.test(location.search);
+let cw = null;
+const BACKLOG = { mode: BACK_CW ? 'CloseWatcher' : 'Verlauf', n: 0, last: null, made: 0 };
+function backOk(){ return !V.bye && V.view !== 'welcome' && S.setupDone; }
+function armBack(fromInput){
+  if(!backOk()) return;
+  if(BACK_CW){
+    if(cw) return;
+    try { const w = new CloseWatcher(); w.onclose = () => { if(cw === w) cw = null; onBack(); }; cw = w; BACKLOG.made++; } catch(e){ cw = null; }
+    return;
+  }
+  // Verlauf: nur direkt beim Tippen (nicht aus render(), nicht nach einem Zurück), sonst überspringt Chrome den Eintrag
+  if(!fromInput || guard || dropping) return;
   const ua = navigator.userActivation;
-  if(ua && !ua.hasBeenActive) return;
-  try { history.pushState({ meinGeld: 1 }, ''); guard = true; } catch(e){}
+  if(ua && !ua.isActive) return;
+  try { history.pushState({ meinGeld: 1 }, ''); guard = true; BACKLOG.made++; } catch(e){}
 }
-document.addEventListener('click', () => ensureGuard(), true);
-document.addEventListener('keydown', () => ensureGuard(), true);
+function ensureGuard(){ armBack(); }
+['click', 'keydown', 'pointerup'].forEach(n => document.addEventListener(n, () => armBack(true), true));
+function onBack(){
+  BACKLOG.n++; BACKLOG.last = new Date();
+  if(V.view === 'welcome' || !S.setupDone) return;
+  if(V.bye) return;   // Kein Schutz mehr. Die nächste Zurück-Taste macht die App zu.
+  if(isRoot()){ showBye(); return; }
+  goBack(); render(); window.scrollTo(0, 0);
+  backInfo();
+}
+/* Prüf-Zeile (nur Testfassung, im Test-Modus-Kasten): Stefan kann ein Bildschirmfoto schicken. */
+function backInfoText(){
+  let dm = 'browser'; try { for(const m of ['standalone', 'fullscreen', 'minimal-ui']) if(matchMedia(`(display-mode: ${m})`).matches){ dm = m; break; } } catch(e){}
+  const ua = navigator.userActivation;
+  const t = BACKLOG.last ? BACKLOG.last.toLocaleTimeString('de-DE') : '–';
+  return `Zurück: ${BACKLOG.mode} · Schutz ${BACK_CW ? (cw ? 'an' : 'aus') : (guard ? 'an' : 'aus')} · history.length ${history.length} · getippt ${ua ? (ua.hasBeenActive ? 'ja' : 'nein') : '?'} · ${dm} · Zurück gedrückt ${BACKLOG.n}× (zuletzt ${t}) · Schutz angelegt ${BACKLOG.made}×`;
+}
+function backInfo(){ const el = document.getElementById('backInfo'); if(el) el.textContent = backInfoText(); }
+setInterval(() => { if(!RELEASE) backInfo(); }, 1000);
 function goBack(){
   if(document.getElementById('listenov')){ stopListen(); return; }
   if(V.tour){ endTour(); return; }
@@ -2611,9 +2772,7 @@ window.addEventListener('popstate', () => {
   if(dropping){ dropping = false; return; }
   guard = false;
   if(V.view === 'welcome' || !S.setupDone){ try { history.back(); } catch(e){} return; }
-  if(V.bye) return;   // Der Schutz-Eintrag ist schon weg. Die nächste Zurück-Taste macht die App zu.
-  if(isRoot()){ showBye(); return; }
-  goBack(); render(); window.scrollTo(0, 0);
+  onBack();
 });
 /* Zurück in die App (zum Beispiel am nächsten Tag): neue Fragen, Tschüss-Seite weg */
 document.addEventListener('visibilitychange', () => {
@@ -2638,21 +2797,34 @@ function applyZoom(){
   if(z <= 1 && window.scrollX) window.scrollTo(0, window.scrollY);
 }
 let pinch = null;
+/* 2.4: Zoom wie bei einer PDF. Beim Start merken: Mittelpunkt (mx0, my0), Scroll (sx0, sy0), Zoom z0.
+   Bei jedem Schritt: scrollX = (sx0 + mx0) · z / z0 − mx, scrollY = (sy0 + my0) · z / z0 − my (mx, my = Mittelpunkt jetzt).
+   So bleibt die Stelle unter den Fingern, und mit zwei Fingern kann man gleichzeitig schieben. render() erst am Ende. */
+const midOf = (a, b) => [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2];
 document.addEventListener('touchstart', e => {
   if(e.touches.length === 2 && document.getElementById('zw') && !V.bye){
-    const [a, b] = e.touches;
-    pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, z: S.settings.zoom || 1, y: window.scrollY };
+    const [a, b] = e.touches, [mx, my] = midOf(a, b);
+    pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, z: S.settings.zoom || 1, mx, my, sx: window.scrollX, sy: window.scrollY };
   }
 }, { passive: true });
+function pinchTo(z, mx, my){
+  const P = pinch;
+  if(z !== S.settings.zoom){ S.settings.zoom = z; applyZoom(); }
+  window.scrollTo((P.sx + P.mx) * z / P.z - mx, (P.sy + P.my) * z / P.z - my);
+}
 document.addEventListener('touchmove', e => {
   if(e.touches.length >= 2) e.preventDefault();
   if(!pinch || e.touches.length !== 2) return;
-  const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  const z = Math.max(Z_MIN, Math.min(Z_MAX, Math.round(pinch.z * d / pinch.d * 20) / 20));
-  if(z !== S.settings.zoom){ S.settings.zoom = z; applyZoom(); window.scrollTo(0, pinch.y * z / pinch.z); }
+  const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), [mx, my] = midOf(a, b);
+  const z = Math.max(Z_MIN, Math.min(Z_MAX, Math.round(pinch.z * d / pinch.d * 50) / 50));
+  pinchTo(z, mx, my);
 }, { passive: false });
 document.addEventListener('touchend', e => {
-  if(pinch && e.touches.length < 2){ pinch = null; save(); render(); }
+  if(pinch && e.touches.length < 2){
+    pinch = null; save();
+    const x = window.scrollX, y = window.scrollY;
+    render(); window.scrollTo(x, y);
+  }
 }, { passive: true });
 ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
 
@@ -3331,7 +3503,8 @@ function act(a, v){
     case 'cntAgain': V.count.step = S.settings.noKonto ? 'bar' : 'konto'; V.num = ''; V.count.neg = false; V.count.coins = []; return render();
     case 'cntHelp': V.count.step = 'help'; V.count.coins = V.count.coins || []; render(); return window.scrollTo(0, 0);
     case 'cntCoin': V.count.coins.push(+v); vibrate(); return render();
-    case 'cntUndo': V.count.coins.pop(); return render();
+    case 'cntMinus': { const a = V.count.coins, k = a.lastIndexOf(+v); if(k >= 0) a.splice(k, 1); vibrate(); return render(); }
+    case 'cntReset': return dialog('Willst du alles löschen und nochmal zählen?', [{ label: 'Nein' }, { label: 'Ja, nochmal zählen', cls: 'gold', fn: () => { V.count.coins = []; } }], 'ask');
     case 'cntHelpBack': V.count.step = 'bar'; render(); return window.scrollTo(0, 0);
     case 'cntHelpDone': V.num = centsToNum(sum(V.count.coins, x => x)); V.numFresh = false; V.count.step = 'bar'; render(); return window.scrollTo(0, 0);
     case 'cntOk': {
@@ -3774,7 +3947,8 @@ function loadExample(kind){
 }
 
 /* ---------- Neue Version? ---------- */
-const APP_CACHE = 'mein-geld-v8';
+const APP_CACHE = 'mein-geld-v9';
+const APP_VERSION = 'Mein Geld Beta 2.4';
 function checkUpdate(){
   try {
     if(location.protocol !== 'https:' || !navigator.onLine || V.update) return;
@@ -3804,9 +3978,9 @@ function showSplash(){
       <div class="spF spG">${goldiPose('winkt', 'cheer')}<span class="spB">${name ? `Hallo ${esc(name)}!` : 'Hallo!'}</span></div>
       <div class="spF spP">${pinkiWave()}<span class="spB">Schön, dass du da bist!</span></div>
     </div>
-    <div class="spName">Mein Geld <span class="betatag">Beta</span></div>
+    <div class="spName">Mein Geld <span class="betatag">Beta 2.4</span></div>
     <p class="spTap">Tipp, dann geht es gleich los.</p>`;
-  el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Mein Geld Beta. Goldi und Pinki sagen Hallo.');
+  el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Mein Geld Beta 2.4. Goldi und Pinki sagen Hallo.');
   let gone = false;
   const hide = () => { if(gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 650); };
   el.addEventListener('click', hide);

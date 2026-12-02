@@ -1,6 +1,6 @@
 /* Mein Geld – Service Worker: macht die App offline nutzbar.
    Bei jeder neuen Version die Nummer in CACHE erhöhen. */
-const CACHE = 'mein-geld-v8';
+const CACHE = 'mein-geld-v9';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k.startsWith(CACHE.replace(/\d+$/, ''))).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
