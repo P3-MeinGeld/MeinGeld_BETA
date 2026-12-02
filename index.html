@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mein Geld Beta 2.4">
-<title>Mein Geld Beta 2.4</title>
+<meta name="apple-mobile-web-app-title" content="Mein Geld Beta 2.4.1">
+<title>Mein Geld Beta 2.4.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -325,7 +325,7 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 .txform .fr .m b{font-size:1.15em;overflow-wrap:anywhere}
 .txform .fr .m .small{color:var(--muted)}
 .txform .fr.out .m b.v{color:var(--orangeText)} .txform .fr.in .m b.v{color:var(--greenText)}
-.amount.sug{color:var(--muted)}
+.amount.vorschlag{color:var(--muted)}
 .cntgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cnt{position:relative;min-height:62px;border-radius:14px;border:2.5px solid var(--line);border-bottom-width:5px;background:var(--card);color:var(--text);font:inherit;font-weight:700;font-size:1.05em;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .cnt.note{background:#E6F0FF;color:#16201B} .cnt.coinb{border-radius:40px;background:#FFF3C4;color:#16201B}
@@ -432,7 +432,7 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 const RELEASE = true;
 'use strict';
 /* =========================================================
-   MEIN GELD · Version Beta 2.4
+   MEIN GELD · Version Beta 2.4.1
    Teil 1: Daten, Datum, Geld, Rechenlogik
    Alle Beträge in Cent. Datum als 'JJJJ-MM-TT'.
    Die Rechenregeln stehen auch in tests/RECHENREGELN.md.
@@ -1440,7 +1440,7 @@ function backBtn(){ return `<button class="iconbtn plain" data-a="back" aria-lab
 function micBtn(target){ return micOn() ? `<button class="mic" data-a="mic" data-v="${target}" aria-label="Sprechen">${ic('mic')}</button>` : ''; }
 function numpad(neg){
   const keys = ['1','2','3','4','5','6','7','8','9',',','0','del'];
-  return `<div class="inrow"><div class="amount ${neg ? 'neg' : ''} ${V.numFresh && V.num ? 'sug' : ''}" id="amountShow">${neg ? '−' : ''}${V.num || '0'} <span>€</span></div>${micBtn('amount')}</div>
+  return `<div class="inrow"><div class="amount ${neg ? 'neg' : ''} ${V.numFresh && V.num ? 'vorschlag' : ''}" id="amountShow">${neg ? '−' : ''}${V.num || '0'} <span>€</span></div>${micBtn('amount')}</div>
     <div class="numpad">${keys.map(k => `<button class="key" data-a="key" data-v="${k}" aria-label="${k === 'del' ? 'Löschen' : k}">${k === 'del' ? '⌫' : k}</button>`).join('')}</div>`;
 }
 /* Wörter mit Bindestrich („Wochen-Check“) nicht am Bindestrich trennen */
@@ -2133,7 +2133,7 @@ function vSave(){
 function vWelcome(){
   return `<div class="screen welcome">
     <div class="fig">${goldi('cheer')}</div>
-    <h1 style="font-size:2em">Mein Geld <span class="betatag">Beta 2.4</span></h1>
+    <h1 style="font-size:2em">Mein Geld <span class="betatag">Beta 2.4.1</span></h1>
     <div class="bubble" style="flex:none">Hi, ich bin Goldi! Ich helfe dir, dein Geld im Blick zu behalten.</div>
     <button class="btn gold big" style="max-width:320px" data-a="startSetup">Los geht's ${ic('next')}</button>
     <button class="btn" style="max-width:320px" data-a="openRestore" id="welcomeRestore">${ic('back')} Ich habe meine Daten schon gesichert</button>
@@ -3947,8 +3947,8 @@ function loadExample(kind){
 }
 
 /* ---------- Neue Version? ---------- */
-const APP_CACHE = 'mein-geld-v9';
-const APP_VERSION = 'Mein Geld Beta 2.4';
+const APP_CACHE = 'mein-geld-v10';
+const APP_VERSION = 'Mein Geld Beta 2.4.1';
 function checkUpdate(){
   try {
     if(location.protocol !== 'https:' || !navigator.onLine || V.update) return;
@@ -3978,9 +3978,9 @@ function showSplash(){
       <div class="spF spG">${goldiPose('winkt', 'cheer')}<span class="spB">${name ? `Hallo ${esc(name)}!` : 'Hallo!'}</span></div>
       <div class="spF spP">${pinkiWave()}<span class="spB">Schön, dass du da bist!</span></div>
     </div>
-    <div class="spName">Mein Geld <span class="betatag">Beta 2.4</span></div>
+    <div class="spName">Mein Geld <span class="betatag">Beta 2.4.1</span></div>
     <p class="spTap">Tipp, dann geht es gleich los.</p>`;
-  el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Mein Geld Beta 2.4. Goldi und Pinki sagen Hallo.');
+  el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Mein Geld Beta 2.4.1. Goldi und Pinki sagen Hallo.');
   let gone = false;
   const hide = () => { if(gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 650); };
   el.addEventListener('click', hide);

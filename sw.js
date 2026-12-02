@@ -1,6 +1,6 @@
 /* Mein Geld – Service Worker: macht die App offline nutzbar.
    Bei jeder neuen Version die Nummer in CACHE erhöhen. */
-const CACHE = 'mein-geld-v9';
+const CACHE = 'mein-geld-v10';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
