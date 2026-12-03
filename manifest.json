@@ -1,5 +1,5 @@
 {
-  "name": "Mein Geld Beta 2.4.1",
+  "name": "Mein Geld Beta 2.4.2",
   "short_name": "Mein Geld Beta",
   "description": "Den Überblick über dein Geld behalten.",
   "lang": "de",
@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#E07A9E",
-  "theme_color": "#E07A9E",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "icon-192.png",
