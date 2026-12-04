@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mein Geld Beta 2.4.2">
-<title>Mein Geld Beta 2.4.2</title>
+<meta name="apple-mobile-web-app-title" content="Mein Geld Beta 2.5">
+<title>Mein Geld Beta 2.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -355,6 +355,25 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 .setup-head .fig{flex:none;width:92px;height:92px}
 .bubble{flex:1;position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 14px;font-weight:700;font-size:1.12em;line-height:1.3;box-shadow:0 3px 0 var(--shadow)}
 .bubble .sub{display:block;font-weight:400;font-size:.85em;color:var(--muted);margin-top:4px}
+/* 2.5: Spitze der Sprechblase zeigt auf die Figur (links bzw. oben) */
+.bubble::before,.bubble::after{content:'';position:absolute;width:0;height:0;border-style:solid}
+.bubble::before{left:-14px;bottom:18px;border-width:10px 14px 10px 0;border-color:transparent var(--line) transparent transparent}
+.bubble::after{left:-10px;bottom:20px;border-width:8px 11px 8px 0;border-color:transparent var(--card) transparent transparent}
+.bubble.tu::before{left:50%;bottom:auto;top:-14px;margin-left:-10px;border-width:0 10px 14px 10px;border-color:transparent transparent var(--line) transparent}
+.bubble.tu::after{left:50%;bottom:auto;top:-10px;margin-left:-8px;border-width:0 8px 11px 8px;border-color:transparent transparent var(--card) transparent}
+.bubble.top::before{bottom:auto;top:26px}.bubble.top::after{bottom:auto;top:28px}
+.talkbox{display:flex;flex-direction:column;gap:10px}
+.talkbox .talk{display:flex;gap:16px;align-items:flex-start}
+.talkbox .talk .fig{flex:none;width:78px;height:78px}
+.talkbox .talk .fig svg{width:100%;height:100%}
+.talkbox .talk.hug{flex-direction:column;align-items:stretch;gap:14px}
+.talkbox .talk.hug .fig{width:150px;height:90px;align-self:center}
+.talkbox .bubble p{margin:0}
+.talkbox .bubble .handoff{display:block;margin-top:8px}
+.talkbox>.row.gbtn{display:flex;gap:10px}
+.talkbox>.row.gbtn .btn{flex:1}
+.modal .box .bubble{font-size:1em}
+.modal .box .bubble p{font-size:1.12em}
 .welcome{justify-content:center;align-items:center;text-align:center;gap:18px}
 .welcome .fig{width:190px;height:190px}
 
@@ -411,7 +430,8 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 .tourhole{position:fixed;z-index:50;border-radius:18px;box-shadow:0 0 0 4px var(--gold),0 0 0 9999px rgba(0,0,0,.6);pointer-events:none;transition:all .25s ease}
 .tourbox{position:fixed;left:12px;right:12px;z-index:51;max-width:456px;margin:0 auto;background:var(--card);border:2.5px solid #16201B;border-radius:20px;padding:12px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 5px 0 #16201B}
 .tourbox .fig{flex:none;width:64px;height:64px}
-.tourbox .say{flex:1;display:flex;flex-direction:column;gap:10px}
+.tourbox .say{flex:1;display:flex;flex-direction:column;gap:12px;padding-left:8px}
+.tourbox .bubble{font-size:1em}
 .tourbox p{font-weight:700}
 .tourcatch{position:fixed;inset:0;z-index:49}
 
@@ -432,7 +452,7 @@ input:focus,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 const RELEASE = true;
 'use strict';
 /* =========================================================
-   MEIN GELD · Version Beta 2.4.2
+   MEIN GELD · Version Beta 2.5
    Teil 1: Daten, Datum, Geld, Rechenlogik
    Alle Beträge in Cent. Datum als 'JJJJ-MM-TT'.
    Die Rechenregeln stehen auch in tests/RECHENREGELN.md.
@@ -679,35 +699,25 @@ function calcAt(D, t){
     foodLeft = Math.max(0, foodBudget - Math.max(foodSpent, foodUsed));
   }
 
-  // andere Töpfe: pro Kalendermonat bzw. pro Woche. Geld, das in einen Topf kommt, zählt gegen die Ausgaben.
-  const cuts = (D.potCuts && D.potCuts[periodKey(D, t)]) || {};
+  // andere Töpfe (2.5): Ein Topf ist ein ungefährer Plan pro Monat bzw. pro Woche. Er zieht nichts von der grünen Zahl ab.
+  // Es zählen nur Ausgaben. Einnahmen mit Topf (aus älteren Versionen) zählen nicht. Alte Kürzungen (potCuts) werden nicht mehr benutzt.
   const pf = pStart;
   const pots = D.pots.filter(p => !p.food).map(p => {
-    const cut = cuts[p.id] || 0;
-    const plan = Math.max(0, p.amount - cut);
-    const spent = sum(D.bookings.filter(b => b.potId === p.id && b.date >= pf && b.date <= t), b => b.type === 'out' ? b.amount : -b.amount);
-    return { ...p, cut, plan, spent, rest: Math.max(0, plan - spent), over: Math.max(0, spent - plan) };
+    const plan = Math.max(0, p.amount);
+    const spent = sum(D.bookings.filter(b => b.potId === p.id && b.type === 'out' && !b.kind && b.date >= pf && b.date <= t));
+    return { ...p, cut: 0, plan, spent, rest: Math.max(0, plan - spent), over: Math.max(0, spent - plan), shown: Math.max(0, plan - spent) };
   });
   const P = sum(pots, p => p.rest);
 
   // Geld, das man noch ausgeben kann
   const now = bal + pendingIn;
   const A = now - pendingFix - foodLeft;
-  const green = Math.max(0, A - P);
-  // Reicht das Geld nicht für alle Töpfe, werden sie anteilig kleiner. Restcents nach dem größten Rest verteilen,
-  // damit die Summe der angezeigten Töpfe genau stimmt („In Töpfen zusammen“ = Summe der Töpfe).
-  if(A >= P) for(const p of pots) p.shown = p.rest;
-  else if(A <= 0) for(const p of pots) p.shown = 0;
-  else {
-    for(const p of pots){ p.shown = Math.floor(p.rest * A / P); p.frac = p.rest * A % P; }
-    let left = A - sum(pots, p => p.shown);
-    for(const p of [...pots].sort((a, b) => b.frac - a.frac)){ if(left <= 0) break; if(p.rest > p.shown){ p.shown++; left--; } }
-    for(const p of pots) delete p.frac;
-  }
-  const potsShown = sum(pots, p => p.shown);
+  // 2.5: „So viel kannst du ausgeben“ = alles außer Essen und festen Kosten. Töpfe ziehen nichts ab.
+  const green = Math.max(0, A);
+  const potsShown = P;
   const fixMiss = Math.min(pendingFix, Math.max(0, pendingFix - now));
   const foodMiss = fixMiss > 0 ? foodLeft : Math.min(foodLeft, Math.max(0, foodLeft - (now - pendingFix)));
-  const potsMiss = A > 0 ? Math.max(0, P - A) : P;
+  const potsMiss = 0;   // 2.5: gibt es nicht mehr
 
   // Leiste von Mein Geld
   const base = sd < pStart ? balanceAt(D, addDays(pStart, -1)) : (D.start ? D.start.amount : 0);
@@ -717,7 +727,7 @@ function calcAt(D, t){
   const bars = {};
   bars.grey = Math.min(pendingFix, rest); rest -= bars.grey;
   bars.yellow = Math.min(foodLeft, rest); rest -= bars.yellow;
-  bars.blue = Math.min(potsShown, rest); rest -= bars.blue;
+  bars.blue = 0;
   bars.green = rest;
   bars.empty = capacity - Math.max(0, now);
 
@@ -1172,8 +1182,8 @@ function goldiIcon(){ return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.or
 /* ---------- Lustige Sprüche (ausgesucht nach Jessis Rückmeldung) ----------
    Nie in roten Warnungen. Höchstens 1 Spruch pro Tag (außer Friseur und Tschüss). */
 const FUN = {
-  friseurPinki: ['Oink! Neue Frisur. Ich fühl mich wie ein Star!', 'Slay! Pinki ist frisch vom Friseur.', 'Na, wie findest du mich? Schick, oder?'],
-  friseur: ['Was geht ab, meine Homies? Neuer Haarschnitt. Voll swag, oder?', 'Sheesh! Frisch vom Friseur. Aura plus 1000!', 'Ich seh heute aus wie ein Model. Echt jetzt!', 'Slay! Goldi ist wieder fresh.', 'Yolo! Ich hab mir eine neue Frisur gegönnt.'],
+  friseurPinki: ['Oink! Neue Frisur. Ich fühl mich wie ein Star!', 'Slay! Ich bin frisch vom Friseur.', 'Na, wie findest du mich? Schick, oder?'],
+  friseur: ['Was geht ab, meine Homies? Neuer Haarschnitt. Voll swag, oder?', 'Sheesh! Frisch vom Friseur. Aura plus 1000!', 'Ich seh heute aus wie ein Model. Echt jetzt!', 'Slay! Ich bin wieder fresh.', 'Yolo! Ich hab mir eine neue Frisur gegönnt.'],
   daily: ['Yo! Was geht? Hast du seit gestern Geld ausgegeben?'],
   saved: ['Sheesh, gespeichert! Du bist ein Ehrenmensch.'],
   byeGoldi: ['Tschüsseldorf!', 'Hau rein, Digga!', 'Ade, Schokolade!', 'Bye bye, Kartoffelbrei!', 'Servus, Kaktus!', 'Auf Wiederschnitzel!', 'Bis dannimanski!', 'Peace out, Homies!', 'Ciao mit V!'],
@@ -1213,6 +1223,8 @@ const FRISEUR = {
   gMin: 14, gMax: 20,      // Goldi: neue zufällige Grenze nach jedem Besuch (2.3: etwa alle 4 bis 6 Tage)
   pMin: 30, pMax: 40,      // Pinki (seltener als Goldi)
   gGapDays: 4, pGapDays: 8, // Mindestabstand zwischen zwei Besuchen
+  g2Min: 7, g2Max: 10, g2Gap: 3,   // 2.5: Goldis 2. Besuch (der 1. kommt immer am Tag nach der Einrichtung)
+  p1Min: 10, p1Max: 14, p1Gap: 4,  // 2.5: Pinkis 1. Besuch
   jointEvery: 4,           // jeder vierte Besuch ist gemeinsam
   hintBefore: 3,           // so viele Punkte vor der Grenze kommt manchmal ein Hinweis
   hintChance: 0.4
@@ -1228,9 +1240,14 @@ function pickWeighted(list, seen){
 }
 function frState(){
   const t = today();
-  if(!S.fr || typeof S.fr !== 'object') S.fr = { g: 0, p: 0, gNeed: rndInt(FRISEUR.gMin, FRISEUR.gMax), pNeed: rndInt(FRISEUR.pMin, FRISEUR.pMax),
-    gLast: t, pLast: t, visits: 0, gDue: false, pDue: false, openDay: null, eDay: null, eCount: 0, hintDay: null, seenG: [], seenP: [] };
+  if(!S.fr || typeof S.fr !== 'object') S.fr = { g: 0, p: 0, gNeed: rndInt(FRISEUR.g2Min, FRISEUR.g2Max), pNeed: rndInt(FRISEUR.p1Min, FRISEUR.p1Max),
+    gLast: t, pLast: t, visits: 0, gCount: 0, pCount: 0, gDue: false, pDue: false, openDay: null, eDay: null, eCount: 0, hintDay: null, seenG: [], seenP: [] };
   const F = S.fr, L = S.looks;
+  // 2.5: Wer noch keinen Friseur hatte, bekommt die neuen frühen Regeln. Wer schon Besuche hatte, macht wie bisher weiter.
+  if(F.gCount === undefined){
+    if(!F.visits){ F.gCount = 0; F.pCount = 0; F.pNeed = Math.min(F.pNeed || 99, rndInt(FRISEUR.p1Min, FRISEUR.p1Max)); }
+    else { F.gCount = 2; F.pCount = (F.seenP || []).length > 1 ? 1 : 0; if(!F.pCount) F.pNeed = Math.min(F.pNeed || 99, rndInt(FRISEUR.p1Min, FRISEUR.p1Max)); }
+  }
   L.g = normLook(L.g);
   F.seenG = [...new Set((F.seenG || []).map(normLook))].filter(k => G_ALL.includes(k));
   if(!F.seenG.includes(L.g)) F.seenG.push(L.g);
@@ -1239,8 +1256,9 @@ function frState(){
 }
 function frEval(t){
   const F = frState();
-  if(F.g >= F.gNeed && diffDays(F.gLast, t) >= FRISEUR.gGapDays) F.gDue = true;
-  if(F.p >= F.pNeed && diffDays(F.pLast, t) >= FRISEUR.pGapDays) F.pDue = true;
+  if(!F.gCount){ if(diffDays(F.gLast, t) >= 1) F.gDue = true; }
+  else if(F.g >= F.gNeed && diffDays(F.gLast, t) >= (F.gCount === 1 ? FRISEUR.g2Gap : FRISEUR.gGapDays)) F.gDue = true;
+  if(F.p >= F.pNeed && diffDays(F.pLast, t) >= (F.pCount ? FRISEUR.pGapDays : FRISEUR.p1Gap)) F.pDue = true;
 }
 /* kind: 'open' | 'entry' | 'check' */
 function frPoints(kind){
@@ -1255,21 +1273,22 @@ function frPoints(kind){
 /* Beim Öffnen: Ist ein Besuch fällig? Bei roter Warnung wartet der Friseur. */
 function frApply(t, red){
   const F = frState();
+  if(S.setupDone) frEval(t);
   if(red || (!F.gDue && !F.pDue)) return null;
   F.visits++;
   const joint = F.visits % FRISEUR.jointEvery === 0;
   const doG = F.gDue || joint, doP = F.pDue || joint;
   const L = S.looks;
   if(doG || doP) L.band = pick(BAND_KEYS.filter(x => x !== (L.band || 'start')));
-  if(doG){ L.g = pickWeighted(G_LOOKS.filter(x => x !== L.g), F.seenG); F.g = 0; F.gNeed = rndInt(FRISEUR.gMin, FRISEUR.gMax); F.gLast = t; F.gDue = false; if(!F.seenG.includes(L.g)) F.seenG.push(L.g); }
-  if(doP){ L.p = pickWeighted(P_LOOKS.filter(x => x !== L.p), F.seenP); F.p = 0; F.pNeed = rndInt(FRISEUR.pMin, FRISEUR.pMax); F.pLast = t; F.pDue = false; if(!F.seenP.includes(L.p)) F.seenP.push(L.p); }
+  if(doG){ L.g = pickWeighted(G_LOOKS.filter(x => x !== L.g), F.seenG); F.g = 0; F.gCount = (F.gCount || 0) + 1; F.gNeed = F.gCount === 1 ? rndInt(FRISEUR.g2Min, FRISEUR.g2Max) : rndInt(FRISEUR.gMin, FRISEUR.gMax); F.gLast = t; F.gDue = false; if(!F.seenG.includes(L.g)) F.seenG.push(L.g); }
+  if(doP){ L.p = pickWeighted(P_LOOKS.filter(x => x !== L.p), F.seenP); F.p = 0; F.pCount = (F.pCount || 0) + 1; F.pNeed = rndInt(FRISEUR.pMin, FRISEUR.pMax); F.pLast = t; F.pDue = false; if(!F.seenP.includes(L.p)) F.seenP.push(L.p); }
   save();
   return { g: doG, p: doP, joint: doG && doP };
 }
 /* Hinweis vorher (manchmal, höchstens 1x am Tag) */
 function frHintToday(){
   const F = frState(), t = today();
-  if(F.gDue || F.g < F.gNeed - FRISEUR.hintBefore) return false;
+  if(!F.gCount || F.gDue || F.g < F.gNeed - FRISEUR.hintBefore) return false;
   if(F.hintDay === t) return true;
   if(F.hintDay && diffDays(F.hintDay, t) < 2) return false;
   if(Math.random() >= FRISEUR.hintChance) return false;
@@ -1306,6 +1325,7 @@ function byeLines(){
 
 /* Linien-Symbole (24er Raster) */
 const IP = {
+  zaehlen: '<ellipse cx="7" cy="19" rx="4.5" ry="1.8"/><path d="M2.5 19v-3m9 3v-3"/><ellipse cx="7" cy="16" rx="4.5" ry="1.8"/><path d="M2.5 16v-3m9 3v-3"/><ellipse cx="7" cy="13" rx="4.5" ry="1.8"/><path d="M2.5 13v-3m9 3v-3"/><ellipse cx="7" cy="10" rx="4.5" ry="1.8"/><ellipse cx="17" cy="19" rx="4.5" ry="1.8"/><path d="M12.5 19v-3m9 3v-3"/><ellipse cx="17" cy="16" rx="4.5" ry="1.8"/><path d="M17 4v6m-2.5-2.5L17 10l2.5-2.5"/>',
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/>',
   pig: '<path d="M4 12c0-4 3.5-6 8-6 2 0 3.5.4 5 1.2L19 5v4c1 .8 1.6 1.7 1.8 2.6H22v3h-1.4c-.5 1-1.3 1.8-2.6 2.4V20h-3v-2h-4v2H8v-2.6C5.6 16.3 4 14.4 4 12z"/><circle cx="16" cy="11" r=".9" fill="currentColor"/><path d="M10 6.5h4"/>',
@@ -1453,6 +1473,15 @@ function goldiCard(mood, text, buttons, sub, extra, noFig, id){
     ${buttons && buttons.length ? `<div class="row gbtn">${buttons.map(b => `<button class="btn ${b.cls || ''}" data-a="${b.a}" data-v="${esc(b.v || '')}">${b.label}</button>`).join('')}</div>` : ''}
     ${extra ? `<div style="flex-basis:100%">${extra}</div>` : ''}</div>`;
 }
+/* Goldi oder Pinki sprechen selbst: Figur und echte Sprechblase (2.5). mood wie bei goldiCard. */
+function talkCard(mood, text, buttons, sub, extra, id){
+  const hug = mood === 'hug';
+  const fig = hug ? hugSvg() : mood.startsWith('p') ? pinki(mood === 'pproud' ? 'proud' : 'ask') : goldi(mood);
+  return `<div class="talkbox" id="${id || 'talkCard'}">
+    <div class="talk ${hug ? 'hug' : ''}"><div class="fig">${fig}</div>
+      <div class="bubble ${hug ? 'tu' : 'top'}"><p>${nobr(text)}</p>${sub ? `<span class="sub">${nobr(sub)}</span>` : ''}${extra || ''}</div></div>
+    ${buttons && buttons.length ? `<div class="row gbtn">${buttons.map(b => `<button class="btn ${b.cls || ''}" data-a="${b.a}" data-v="${esc(b.v || '')}">${b.label}</button>`).join('')}</div>` : ''}</div>`;
+}
 function hbar(rest, plan, color){
   const pct = plan > 0 ? Math.max(0, Math.min(100, rest / plan * 100)) : 0;
   return `<div class="hb"><i style="width:${pct}%;background:${color}"></i></div>`;
@@ -1469,7 +1498,6 @@ function warnings(c){
   const w = [], t = c.t;
   const ni = nextIncome(S, t);
   const mut = ni && diffDays(t, ni.date) <= 7 ? (diffDays(t, ni.date) === 1 ? 'Morgen kommt wieder Geld. Das schaffst du!' : `In ${diffDays(t, ni.date)} Tagen kommt wieder Geld. Das schaffst du!`) : '';
-  const potBtn = c.P > 0 ? [{ label: 'Geld aus einem Topf nehmen', a: 'potCut', cls: 'gold' }] : [];
   const checkBtn = { label: 'Geld nachzählen', a: 'startCount', v: 'corr' };
   if(c.bal < 0) w.push({ key: 'minus', level: 'red', text: `Oh! Du bist ${money(-c.bal)} im Minus.`,
     sub: 'Hast du vergessen, etwas einzutragen? Zähl mal dein Geld nach. ' + mut, buttons: [checkBtn] });
@@ -1478,16 +1506,10 @@ function warnings(c){
     sub: 'Vielleicht kannst du etwas später kaufen. Hast du vergessen, etwas einzutragen? ' + mut, buttons: [checkBtn] });
   else if(c.bal >= 0 && c.foodMiss > 0) w.push({ key: 'food', level: 'red', text: `Oh! Dein Geld reicht nicht für Mein Essen ${c.until}. Es fehlen ${money(c.totalMiss)}.`,
     sub: 'Hast du noch Essen zu Hause? Dann reicht vielleicht ein kleiner Einkauf. ' + mut, buttons: [checkBtn] });
-  else if(c.potsMiss > 0 && c.A > 0) w.push({ key: 'pots', level: 'orange', text: `Dein Geld reicht nicht für alle Töpfe. Es fehlen ${money(c.potsMiss)}.`,
-    sub: `Du kannst einen Topf für ${c.mode === 'week' ? 'diese Woche' : 'diesen Monat'} kleiner machen. Dann passt dein Plan wieder.`, buttons: potBtn });
   if(S.settings.buysFood && c.foodBudget > 0 && c.foodSpent >= c.foodBudget && c.t < c.E)
     w.push({ key: 'foodAlle', level: 'orange', text: `Dein Geld für Mein Essen ist ${c.mode === 'month' ? 'für diesen Monat' : 'für diese Woche'} alle. Es sind noch ${c.daysLeft} ${c.daysLeft === 1 ? 'Tag' : 'Tage'}.`,
       sub: 'Hast du noch Essen zu Hause? Dann reicht vielleicht ein kleiner Einkauf.' });
-  for(const p of c.pots){
-    if(p.plan <= 0) continue;
-    if(p.over > 0) w.push({ key: 'pot:' + p.id, level: 'orange', text: `Dein Topf ${p.name} ist ${forPeriod(c)} alle. Du hast ${money(p.over)} mehr ausgegeben als geplant.` });
-    // genau aufgebraucht ist keine Warnung (dafür war das Geld da); die Zeile zeigt „alle“
-  }
+  // 2.5: Ein Topf ist ein Plan. Ist er aufgebraucht, steht ein freundlicher Satz in der Topf-Zeile, keine Warnung.
   if(funOn()) for(const x of w) if(x.level === 'orange' && !/^Oha/.test(x.text)) x.text = 'Oha! ' + x.text;
   // Seit wann gibt es die Warnung? Neue Warnungen (die ersten 3 Tage) stehen oben, ältere klein unter Mein Geld.
   const seen = (S.warnFirst && typeof S.warnFirst === 'object') ? S.warnFirst : {};
@@ -1513,7 +1535,7 @@ function pinkiOffer(q){
   const text = q.kind === 'pinkiWeek'
     ? (funOn() ? `Oink! Du kannst bis zu ${money(left)} sparen. Willst du etwas in dein Sparschwein stecken?` : `Du kannst bis zu ${money(left)} sparen. Willst du etwas in dein Sparschwein stecken?`)
     : (funOn() ? `Oink oink, Bestie! ${money(left)} sind übrig. Willst du etwas in dein Sparschwein stecken?` : `${money(left)} sind übrig. Willst du etwas in dein Sparschwein stecken?`);
-  const sub = (g ? `Für ${esc(g.name)} fehlen noch ${money(Math.max(0, g.target - c.pinki))}. ` : '') + 'Das Geld brauchst du nicht für Essen, Töpfe und feste Kosten. Du kannst alles sparen oder nur einen Teil.';
+  const sub = (g ? `Für ${esc(g.name)} fehlen noch ${money(Math.max(0, g.target - c.pinki))}. ` : '') + 'Das Geld brauchst du nicht für Essen und feste Kosten. Du kannst alles sparen oder nur einen Teil.';
   return { left, text, sub };
 }
 /* Ist eine Frage noch aktuell? (z. B. Pinki nur, wenn noch mindestens 1 € frei ist) */
@@ -1542,9 +1564,10 @@ function buildQueue(){
   frPoints('open');
   if(V.update) q.push({ kind: 'update', who: 'goldi', mood: 'cheer', text: 'Es gibt eine neue Version.', sub: 'Tipp auf „Jetzt laden“. Deine Daten bleiben.',
     buttons: [{ label: 'Jetzt laden', a: 'doUpdate', cls: 'gold' }, { label: 'Später', a: 'qLater' }] });
+  { const m = msgItem(t); if(m) q.push(m); }   // 2.5: Nachricht von Stefan
   // Wochen-Modus: neue Woche
   if(isWeek(S) && S.pots.some(p => !p.food && p.amount > 0) && S.weekHello !== weekStart(t) && S.start.date < weekStart(t))
-    q.push({ kind: 'newWeek', who: 'goldi', mood: 'cheer', text: 'Neue Woche! Deine Töpfe sind wieder voll.',
+    q.push({ kind: 'newWeek', who: 'goldi', mood: 'cheer', text: 'Neue Woche! Deine Töpfe fangen wieder von vorne an.',
       buttons: [{ label: 'Okay', a: 'qNewWeek', cls: 'gold' }] });
   const lastActive = (S.active || []).filter(d => d < t).sort().pop();
   if(S.daily !== t && S.start.date < t){
@@ -1593,6 +1616,7 @@ function buildQueue(){
   if(!S.seen.homescreen && !isStandalone())
     q.push({ kind: 'homescreen', who: 'goldi', mood: 'cheer', text: 'Tipp: Leg die App auf deinen Startbildschirm. Dann findest du mich schnell.',
       buttons: [{ label: 'Wie geht das?', a: 'qHome', v: 'how', cls: 'gold' }, { label: 'Schon gemacht', a: 'qHome', v: 'done' }] });
+  { const g = growItem(t); if(g) q.push(g); }
   // Friseur: zum Schluss (erst die Fragen, dann der Spaß)
   if(fr){
     const who = fr.joint ? 'both' : fr.g ? 'goldi' : 'pinki';
@@ -1600,7 +1624,9 @@ function buildQueue(){
     const text = who === 'both' ? (fun ? 'Wir waren zusammen beim Friseur! Voll fresh, oder?' : 'Wir waren zusammen beim Friseur!')
       : who === 'goldi' ? (fun ? pick(FUN.friseur) : 'Ich war beim Friseur. Wie findest du meine neue Frisur?')
       : (fun ? pick(FUN.friseurPinki) : 'Ich war beim Friseur. Wie findest du meine neue Frisur?');
-    const sub = [fr.g ? `Goldis neue Frisur: ${gLookName(S.looks.g)}` : '', fr.p ? `Pinkis neue Frisur: ${P_LOOK_NAME[S.looks.p]}` : ''].filter(Boolean).join('. ');
+    // 2.5: In der Sprechblase spricht Goldi bzw. Pinki als „ich“. Zusammen nennen sie sich beim Namen.
+    const sub = who === 'both' ? `Goldi hat jetzt: ${gLookName(S.looks.g)}. Pinki hat jetzt: ${P_LOOK_NAME[S.looks.p]}.`
+      : `Meine neue Frisur: ${who === 'goldi' ? gLookName(S.looks.g) : P_LOOK_NAME[S.looks.p]}`;
     q.push({ kind: 'friseur', who: who === 'pinki' ? 'pinki' : 'goldi', mood: who === 'both' ? 'hug' : who === 'pinki' ? 'pproud' : 'cheer', text, sub,
       buttons: [{ label: 'Haha!', a: 'qFriseur', cls: 'gold' }, { label: 'Weiter', a: 'qFriseur' }] });
   }
@@ -1615,7 +1641,7 @@ const BADGES = [
   { id: 'c1', label: 'Erster Wochen-Check', icon: 'check', col: 'var(--green)' },
   { id: 'c4', label: '4 Wochen-Checks', icon: 'check', col: 'var(--green)' },
   { id: 's1', label: 'Erstes Mal gespart', icon: 'coin', col: 'var(--rose)', save: true },
-  { id: 'goal', label: 'Sparziel erreicht', icon: 'star', col: 'var(--rose)', save: true }
+  { id: 'goal', label: 'Genug für den Wunsch', icon: 'star', col: 'var(--rose)', save: true }
 ];
 function badgeHtml(){
   const list = BADGES.filter(b => !b.save || S.settings.savingsOn || S.badges[b.id]);
@@ -1638,18 +1664,16 @@ function looksSheet(){
     <p class="muted">Wenn du die App benutzt, gehen Goldi und Pinki manchmal zum Friseur.</p>
     <h2>Goldis Frisuren: ${F.seenG.length} von ${G_ALL.length}</h2><div class="looks">${g}</div>
     <h2>Pinkis Frisuren: ${F.seenP.length} von ${P_LOOKS.length}</h2><div class="looks">${p}</div>
-    <button class="btn gold big" data-a="closeSheet">Fertig</button>`;
+    <button class="btn big" data-a="closeSheet">${ic('back')} Zurück</button>`;
 }
 
 /* ---------- Start ---------- */
 /* „In Töpfen zusammen“ = Summe der angezeigten Töpfe. Ohne Cent: Summe der gerundeten Beträge, damit nichts um 1 € abweicht. */
-const potsSum = c => S.settings.showCents ? c.potsShown : sum(c.pots, p => Math.round(p.shown / 100) * 100);
 function moneyCard(c){
   const seg = (cls, v) => v > 0 ? `<div class="seg ${cls}" style="flex-grow:${v}"></div>` : '';
   const low = c.capacity > 0 && Math.max(0, c.now) < c.capacity * 0.15;
   const parts = [];
   if(S.settings.buysFood) parts.push(`<button data-a="toPots" aria-label="Mein Essen"><span class="t">${money(c.foodLeft)}</span><span class="l"><i class="dot" style="background:var(--food)"></i>Mein Essen</span></button>`);
-  if(c.pots.length) parts.push(`<button data-a="toPots" id="partPots" aria-label="In Töpfen"><span class="t">${money(potsSum(c))}</span><span class="l"><i class="dot" style="background:var(--pots)"></i>in Töpfen</span></button>`);
   if(c.mode === 'month' || c.pendingFix > 0) parts.push(`<button data-a="openFix" aria-label="Feste Kosten"><span class="t">${money(c.pendingFix)}</span><span class="l"><i class="dot" style="background:var(--fix)"></i>Feste Kosten</span></button>`);
   const miss = c.totalMiss;
   return `<div class="card" id="moneyCard">
@@ -1665,27 +1689,103 @@ function moneyCard(c){
   </div>`;
 }
 /* Alle Töpfe direkt auf Start, untereinander */
+/* 2.5: Ein Topf ist ein Plan. Jede Zeile zeigt den echten Plan: „noch 12 € von 30 €“. Kein gemeinsamer Töpfe-Balken, keine Kürzung. */
+function potLines(c){
+  const per = c.mode === 'week' ? 'diese Woche' : 'diesen Monat';
+  return c.pots.map(p => {
+    const col = potColor(S, p.id), used = p.plan > 0 && p.rest <= 0, low = p.plan > 0 && p.rest > 0 && p.rest < p.plan * 0.25;
+    return `<div class="prow ${used ? 'empty' : low ? 'low' : ''}">${potPic(p)}<div class="m"><div class="a"><span>${esc(p.name)}</span>
+      <span class="num"><small>noch</small> ${money(p.rest)} <small>von ${money(p.plan)}</small></span></div>
+      ${hbar(p.rest, p.plan, col)}${used ? `<span class="small">Für ${esc(p.name)} hast du ${per} schon alles ausgegeben, was du wolltest.</span>` : ''}</div></div>`;
+  }).join('');
+}
+/* ---------- Topf passt öfter nicht → Goldi fragt (2.5, ersetzt die Topf-Vorschläge) ----------
+   2 Wochen (Wochen-Modus) bzw. 2 Monate hintereinander deutlich überzogen (mehr als 20 % und mindestens 5 €)
+   → Goldi fragt, ob der Topf größer werden soll. Gilt auch für Mein Essen. Es zählen nur fertige Zeiträume.
+   „Nein“: erst nach 4 weiteren Zeiträumen wieder fragen, nach 2× Nein nie mehr. „Ja“: 2 Zeiträume Ruhe. */
+function growPeriods(t){
+  if(isWeek(S)){ const ws = weekStart(t); return [[addDays(ws, -7), addDays(ws, -1)], [addDays(ws, -14), addDays(ws, -8)]]; }
+  const p1e = addDays(monthStart(t), -1), p2e = addDays(monthStart(p1e), -1);
+  return [[monthStart(p1e), p1e], [monthStart(p2e), p2e]];
+}
+function growPlan(p, a, e){
+  const days = diffDays(a, e) + 1;
+  if(!p.food) return p.amount;
+  return p.per === 'week' ? Math.round(p.amount * days / 7) : p.amount * days;
+}
+function growSpent(p, a, e){
+  return sum(S.bookings.filter(b => b.type === 'out' && !b.kind && b.potId === p.id && b.date >= a && b.date <= e));
+}
+function growNext(t, n){ let d = isWeek(S) ? weekStart(t) : monthStart(t); for(let i = 0; i < n; i++) d = isWeek(S) ? addDays(d, 7) : addDays(monthEnd(d), 1); return d; }
+function growCandidate(t){
+  if(!S.start) return null;
+  const per = growPeriods(t);
+  if(per[1][0] < S.start.date) return null;   // nur ganze Zeiträume, in denen die App schon da war
+  const st = (S.potGrow && typeof S.potGrow === 'object') ? S.potGrow : {};
+  for(const p of S.pots){
+    if(p.food && !S.settings.buysFood) continue;
+    if(!p.amount) continue;
+    const g = st[p.id] || {};
+    if((g.no || 0) >= 2 || (g.wait && t < g.wait) || g.asked === periodKey(S, t)) continue;
+    const r = per.map(([a, e]) => ({ plan: growPlan(p, a, e), spent: growSpent(p, a, e), days: diffDays(a, e) + 1 }));
+    if(!r.every(x => x.plan > 0 && x.spent > x.plan * 1.2 && x.spent - x.plan >= 500)) continue;
+    const tot = r[0].spent + r[1].spent, days = r[0].days + r[1].days;
+    // Vorschlag = Durchschnitt der letzten 2 Zeiträume, aufgerundet auf ganze Euro
+    const sug = !p.food ? Math.ceil(tot / 2 / 100) * 100 : p.per === 'week' ? Math.ceil(tot / days * 7 / 100) * 100 : Math.ceil(tot / days / 100) * 100;
+    if(sug <= p.amount) continue;
+    return { p, sug };
+  }
+  return null;
+}
+function growItem(t){
+  const x = growCandidate(t);
+  if(!x) return null;
+  const name = x.p.food ? 'Mein Essen' : x.p.name;
+  return { kind: 'grow', who: 'goldi', mood: 'ask', potId: x.p.id, sug: x.sug,
+    text: x.p.food ? 'Für Essen gibst du oft mehr aus als geplant. Soll Mein Essen größer werden?' : `Für ${esc(name)} gibst du oft mehr aus als geplant. Soll der Topf größer werden?`,
+    buttons: [{ label: 'Ja, größer machen', a: 'qGrow', v: 'yes', cls: 'gold' }, { label: 'Nein, so lassen', a: 'qGrow', v: 'no' }] };
+}
+function growAnswer(v){
+  const q = V.queue && V.queue[0], t = today();
+  if(!q || q.kind !== 'grow') return render();
+  S.potGrow = (S.potGrow && typeof S.potGrow === 'object') ? S.potGrow : {};
+  const g = S.potGrow[q.potId] = S.potGrow[q.potId] || {};
+  g.asked = periodKey(S, t);
+  shiftQueue();
+  if(v === 'no'){ g.no = (g.no || 0) + 1; g.wait = growNext(t, 4); save(); return render(); }
+  g.wait = growNext(t, 2); save();
+  V.grow = { potId: q.potId, sug: q.sug }; V.view = 'grow'; V.num = numSug(q.sug); V.err = '';
+  render(); return window.scrollTo(0, 0);
+}
+function vGrow(){
+  const G = V.grow, p = G && S.pots.find(x => x.id === G.potId);
+  if(!p){ V.view = 'home'; V.grow = null; return vHome(); }
+  const unit = p.food ? (p.per === 'week' ? 'in der Woche' : 'am Tag') : (isWeek(S) ? 'in der Woche' : 'im Monat');
+  const q = p.food ? `Wie viel Geld brauchst du ungefähr ${unit} für Essen?` : `Wie viel willst du ungefähr ${unit} für ${esc(p.name)} ausgeben?`;
+  return `<div class="screen nav withacts"><div class="top">${backBtn()}<h1>${p.food ? 'Mein Essen' : esc(p.name)}</h1></div>
+    <div class="setup-head"><div class="fig" style="width:70px;height:70px">${goldi('ask')}</div><div class="bubble">${q}<span class="sub">Bisher: ${money(p.amount)}. So viel hast du im Durchschnitt gebraucht: ${money(G.sug)}.</span></div></div>
+    ${numpad(false)}${V.err ? `<p class="err">${esc(V.err)}</p>` : ''}</div>
+    <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Zurück</button><button class="btn gold" data-a="growSave">${ic('check')} Fertig</button></div>${navbar('')}`;
+}
+function growSave(){
+  const G = V.grow, p = G && S.pots.find(x => x.id === G.potId);
+  if(!p) return render();
+  const amt = numToCents(V.num);
+  if(!amt){ V.err = 'Bitte gib einen Betrag ein.'; return render(); }
+  const unit = p.food ? (p.per === 'week' ? 'in der Woche' : 'am Tag') : (isWeek(S) ? 'in der Woche' : 'im Monat');
+  const doIt = () => { p.amount = amt; V.grow = null; V.view = 'home'; save();
+    celebrate('Erledigt!', `${p.food ? 'Mein Essen' : esc(p.name)}: jetzt ${money(amt)} ${unit}.`); };
+  // PIN nur, wenn der neue Betrag mehr als 20 % größer ist als der bisherige Plan (30 € → bis 36 € ohne PIN)
+  if(amt * 5 > p.amount * 6) requirePin('Der Betrag ist viel größer als bisher. Gib die PIN ein.', doIt); else doIt();
+  render(); return window.scrollTo(0, 0);
+}
 function potRows(c){
   const food = c.food && S.settings.buysFood ? c.food : null;
-  const sugs = isWeek(S) ? [] : potSuggestions();
-  const seg = c.pots.filter(p => p.shown > 0);
-  const per = forPeriod(c);
   if(!food && !c.pots.length) return '';
   return `<div class="card" id="potList"><h2 class="ih">${sic('toepfe', 44)}Deine Töpfe</h2><div class="list">
     ${food ? `<div class="prow" id="foodRow" style="border-color:var(--food)">${potPic(food)}<div class="m"><div class="a"><span>Mein Essen</span><span class="num">${money(c.foodLeft)} <small>von ${money(c.foodBudget)}</small></span></div>
       ${hbar(c.foodLeft, c.foodBudget, 'var(--food)')}<span class="small muted">${foodExplain(c, food)}</span></div></div>` : ''}
-    ${c.pots.length ? `<p style="margin-top:4px"><b>In Töpfen zusammen noch ${money(potsSum(c))}</b></p>
-      ${c.potsMiss > 0 ? `<p class="small">Dein Geld reicht nicht für alle Töpfe. Darum sind die Töpfe kleiner.</p>` : ''}
-      ${seg.length > 1 ? `<div class="zoombar" id="zoomBar">${seg.map(p => `<i style="flex-grow:${p.shown};background:${potColor(S, p.id)}"></i>`).join('')}</div>` : ''}
-      ${c.pots.map(p => {
-        const col = potColor(S, p.id), low = p.plan > 0 && p.shown > 0 && p.shown < p.plan * 0.25;
-        return `<div class="prow ${p.shown <= 0 ? 'empty' : low ? 'low' : ''}">${potPic(p)}<div class="m"><div class="a"><span>${esc(p.name)}</span>
-          <span class="num">${p.shown > 0 ? `${money(p.shown)} <small>von ${money(p.plan)}</small>` : p.rest > 0 ? `<span class="alle">${money(0)}</span> <small>Geld reicht nicht</small>` : `<span class="alle">alle</span> <small>${per}</small>`}</span></div>
-          ${hbar(p.shown, p.plan, col)}${p.cut ? `<span class="small muted">${c.mode === 'week' ? 'Diese Woche' : `Für ${monName(c.t)}`} ${money(p.cut)} weniger eingeplant.</span>` : ''}</div></div>`;
-      }).join('')}` : ''}
-    ${c.potsMiss > 0 && c.A > 0 && c.pots.some(p => p.shown > 0) ? `<button class="btn gold" data-a="potCut">Geld aus einem Topf nehmen</button>` : ''}
-    ${sugs.slice(0, 1).map(s => goldiCard('ask', `Für ${esc(s.p.name)} hast du in den letzten 3 Monaten ${s.more ? 'mehr' : 'weniger'} gebraucht. Willst du jetzt ${money(s.sug)} ${s.p.food ? (s.p.per === 'week' ? 'pro Woche' : 'am Tag') : 'im Monat'} einplanen?`,
-      [{ label: 'Ja', a: 'sugYes', v: `${s.p.id}:${s.sug}`, cls: 'green' }, { label: 'Nein', a: 'sugNo', v: s.p.id }])).join('')}
+    ${potLines(c)}
   </div></div>`;
 }
 function vHome(){
@@ -1707,9 +1807,13 @@ function vHome(){
   if(q){
     if(q.kind === 'pinki' || q.kind === 'pinkiWeek'){ const o = pinkiOffer(q); q.text = o.text; q.sub = o.sub; q.left = o.left; }
     const nx = V.queue[1];
-    const hand = nx ? (nx.who === 'pinki' && q.who !== 'pinki' ? 'Gleich kommt noch Pinki. Pinki hat auch eine Frage für dich.' : 'Danach habe ich noch etwas für dich.') : '';
-    const hint = q.who === 'goldi' && q.kind === 'daily' && frHintToday() ? `<p class="handoff">${ic('scissors')} Ich glaub, ich muss bald mal zum Friseur …</p>` : '';
-    goldiHtml = goldiCard(q.mood, q.text, q.buttons, q.sub, (hand ? `<p class="handoff">${hand}</p>` : '') + hint, !!fresh.length, 'qCard');
+    // 2.5: Wer gerade spricht, sagt „ich“ (bzw. „wir“). Kommt danach die andere Figur, wird sie beim Namen genannt.
+    const spk = x => x.mood === 'hug' ? 'both' : x.who;
+    const hand = !nx ? '' : spk(nx) === spk(q) ? (spk(q) === 'both' ? 'Danach haben wir noch etwas für dich.' : 'Danach habe ich noch etwas für dich.')
+      : spk(nx) === 'pinki' ? 'Gleich kommt noch Pinki. Pinki hat auch eine Frage für dich.'
+      : spk(nx) === 'goldi' ? 'Gleich kommt noch Goldi. Goldi hat auch etwas für dich.' : 'Gleich kommen noch Goldi und Pinki.';
+    const hint = q.who === 'goldi' && q.kind === 'daily' && frHintToday() ? `<span class="handoff">${ic('scissors')} Ich glaub, ich muss bald mal zum Friseur …</span>` : '';
+    goldiHtml = talkCard(q.mood, q.text, q.buttons, q.sub, (hand ? `<span class="handoff">${hand}</span>` : '') + hint, 'qCard');
   }
   return `<div class="screen nav withacts">${helpBtn('home')}
     ${warnHtml}
@@ -1733,55 +1837,15 @@ function foodExplain(c, food){
   s += `<br>So rechnet die App: Jeden Tag kommen ${money(day)} aus Mein Essen zu dem Geld, das du noch ausgeben kannst. Davon kaufst du dein Essen für heute. Erst wenn du mehr kaufst, wird Mein Essen kleiner.`;
   return s;
 }
-function potSuggestions(){
-  if(!S.start) return [];
-  const t = today(); let [y, m] = pd(t);
-  const months = [];
-  for(let i = 0; i < 3; i++){ m--; if(m < 1){ m = 12; y--; } months.push([y, m]); }
-  if(ds(months[2][0], months[2][1], 1) <= S.start.date) return [];
-  const cur = t.slice(0, 7), out = [];
-  for(const p of S.pots){
-    if(p.food && !S.settings.buysFood) continue;
-    if(!p.amount || (S.dismissed && S.dismissed[p.id] === cur)) continue;
-    const r = months.map(([yy, mm]) => {
-      const a = ds(yy, mm, 1), e = ds(yy, mm, dim(yy, mm));
-      const spent = sum(S.bookings.filter(b => b.type === 'out' && b.potId === p.id && b.date >= a && b.date <= e));
-      const plan = p.food ? (p.per === 'week' ? Math.round(p.amount * dim(yy, mm) / 7) : p.amount * dim(yy, mm)) : p.amount;
-      return { spent, plan };
-    });
-    const more = r.every(x => x.spent > x.plan * 1.2), less = r.every(x => x.spent < x.plan * 0.8);
-    if(!more && !less) continue;
-    const avg = sum(r.map(x => ({ amount: x.spent }))) / 3;
-    let sug;
-    if(p.food) sug = p.per === 'week' ? Math.max(3500, Math.round(avg / 30 * 7 / 100) * 100) : Math.max(500, Math.round(avg / 30 / 50) * 50);
-    else sug = Math.max(500, Math.round(avg / 500) * 500);
-    if(sug === p.amount) continue;
-    out.push({ p, more, sug });
-  }
-  return out;
-}
 function potsSheet(){
   const c = calcAt(S, today());
   const food = c.food && S.settings.buysFood ? c.food : null;
-  const sugs = potSuggestions();
-  const seg = c.pots.filter(p => p.shown > 0);
   return `<div class="grip"></div>
     <div class="top"><h1 style="font-size:1.35em">Deine Töpfe</h1>${helpBtn('pots')}</div>
     ${food ? `<div class="prow" id="foodRow" style="border-color:var(--food)">${potPic(food)}<div class="m"><div class="a"><span>Mein Essen</span><span class="num">${money(c.foodLeft)} <small>von ${money(c.foodBudget)}</small></span></div>
       ${hbar(c.foodLeft, c.foodBudget, 'var(--food)')}<span class="small muted">${foodExplain(c, food)}</span></div></div>` : ''}
-    ${c.pots.length ? `<p><b>In Töpfen zusammen noch ${money(potsSum(c))}</b></p>
-      ${c.potsMiss > 0 ? `<p class="small">Dein Geld reicht nicht für alle Töpfe. Darum sind die Töpfe kleiner.</p>` : ''}
-      ${seg.length ? `<div class="zoombar" id="zoomBar">${seg.map(p => `<i style="flex-grow:${p.shown};background:${potColor(S, p.id)}"></i>`).join('')}</div>` : ''}
-      <div class="list">${c.pots.map(p => {
-        const col = potColor(S, p.id), low = p.plan > 0 && p.shown > 0 && p.shown < p.plan * 0.25;
-        return `<div class="prow ${p.shown <= 0 ? 'empty' : low ? 'low' : ''}">${potPic(p)}<div class="m"><div class="a"><span>${esc(p.name)}</span>
-          <span class="num">${p.shown > 0 ? `${money(p.shown)} <small>von ${money(p.plan)}</small>` : p.rest > 0 ? `<span class="alle">${money(0)}</span> <small>Geld reicht nicht</small>` : `<span class="alle">alle</span> <small>von ${money(p.plan)}</small>`}</span></div>
-          ${hbar(p.shown, p.plan, col)}${p.cut ? `<span class="small muted">${c.mode === 'week' ? 'Diese Woche' : `Für ${monName(c.t)}`} ${money(p.cut)} weniger eingeplant.</span>` : ''}</div></div>`;
-      }).join('')}</div>` : `<p class="muted">Du hast noch keine Töpfe. Einen Topf legst du in den Einstellungen an.</p>`}
-    ${c.potsMiss > 0 && c.A > 0 && c.pots.some(p => p.shown > 0) ? `<button class="btn gold" data-a="potCut">Geld aus einem Topf nehmen</button>` : ''}
-    ${sugs.slice(0, 1).map(s => goldiCard('ask', `Für ${esc(s.p.name)} hast du in den letzten 3 Monaten ${s.more ? 'mehr' : 'weniger'} gebraucht. Willst du jetzt ${money(s.sug)} ${s.p.food ? (s.p.per === 'week' ? 'pro Woche' : 'am Tag') : 'im Monat'} einplanen?`,
-      [{ label: 'Ja', a: 'sugYes', v: `${s.p.id}:${s.sug}`, cls: 'green' }, { label: 'Nein', a: 'sugNo', v: s.p.id }])).join('')}
-    <button class="btn gold big" data-a="closeSheet">Fertig</button>`;
+    ${c.pots.length ? `<div class="list">${potLines(c)}</div>` : `<p class="muted">Du hast noch keine Töpfe. Einen Topf legst du in den Einstellungen an.</p>`}
+    <button class="btn big" data-a="closeSheet">${ic('back')} Zurück</button>`;
 }
 function fixSheet(){
   const c = calcAt(S, today());
@@ -1789,13 +1853,13 @@ function fixSheet(){
   return `<div class="grip"></div><h1 style="font-size:1.35em">Feste Kosten</h1>
     <p>Das musst du ${esc(c.until)} noch bezahlen:</p>
     ${outs.length ? `<div class="card flat">${outs.map(x => `<div class="kv"><span>${fmtDay(x.date)} · ${esc(x.r.name)}</span><b>${money(x.r.amount)}</b></div>`).join('')}</div>` : '<p class="muted">Nichts mehr. Alles bezahlt.</p>'}
-    <button class="btn gold big" data-a="closeSheet">Fertig</button>`;
+    <button class="btn big" data-a="closeSheet">${ic('back')} Zurück</button>`;
 }
 function homescreenSheet(){
   return `<div class="grip"></div><h1 style="font-size:1.35em">App auf den Startbildschirm legen</h1>
     <div class="card flat"><h2>Android</h2><p>1. Tippe oben rechts auf die 3 Punkte ⋮</p><p>2. Tippe auf „Zum Startbildschirm hinzufügen“</p><p>3. Tippe auf „Hinzufügen“</p></div>
     <div class="card flat"><h2>iPhone</h2><p>1. Tippe unten auf Teilen (Viereck mit Pfeil)</p><p>2. Tippe auf „Zum Home-Bildschirm“</p><p>3. Tippe auf „Hinzufügen“</p></div>
-    <button class="btn gold big" data-a="closeSheet">Fertig</button>`;
+    <button class="btn big" data-a="closeSheet">${ic('back')} Zurück</button>`;
 }
 function celeSheet(){
   const x = V.sheet;
@@ -1810,11 +1874,12 @@ function celeSheet(){
 function calDetailSheet(){
   const b = S.bookings.find(x => x.id === V.calDetail);
   if(!b){ V.sheet = null; return ''; }
-  const p = b.potId ? S.pots.find(q => q.id === b.potId) : null;
-  const what = b.kind === 'save' ? 'Pinki' : p ? (b.text && b.text !== p.name ? `${esc(b.text)} <span class="small">· ${esc(p.name)}</span>` : esc(p.name)) : esc(b.text);
-  const sent = b.kind === 'buy' ? `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> aus Pinki genommen und <b>${esc(b.text)}</b> gekauft.`
-    : b.kind === 'save' ? `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> in Pinki gesteckt.`
-    : b.kind === 'take' ? `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> aus Pinki genommen.`
+  const p = b.potId && b.type === 'out' ? S.pots.find(q => q.id === b.potId) : null;
+  const what = b.kind === 'save' ? 'Sparschwein' : p ? (b.text && b.text !== p.name ? `${esc(b.text)} <span class="small">· ${esc(p.name)}</span>` : esc(p.name)) : esc(b.text);
+  const sent = b.corr ? `Am <b>${fmtDay(b.date)}</b> hast du dein Geld nachgezählt. Du hattest <b>${money(b.amount)}</b> ${b.type === 'in' ? 'mehr' : 'weniger'}, als Goldi dachte.`
+    : b.kind === 'buy' ? `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> aus dem Sparschwein genommen und <b>${esc(b.text)}</b> gekauft.`
+    : b.kind === 'save' ? `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> ins Sparschwein gesteckt.`
+    : b.kind === 'take' ? `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> aus dem Sparschwein genommen.`
     : b.type === 'out' ? `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> für <b>${what}</b> ausgegeben.`
     : `Am <b>${fmtDay(b.date)}</b> hast du <b>${money(b.amount)}</b> für <b>${what}</b> bekommen.`;
   const old = b.date < addDays(today(), -1);
@@ -1823,7 +1888,7 @@ function calDetailSheet(){
     ${old && hasPin() ? `<p class="muted">${ic('lock')} Dieser Eintrag ist von vorgestern oder früher. Zum Ändern oder Löschen brauchst du die PIN.</p>` : ''}
     ${b.kind || b.corr ? '' : `<button class="btn" data-a="cEdit">${ic('pencil')} Ändern</button>`}
     <button class="btn danger" data-a="cDelete">${ic('trash')} Löschen</button>
-    <button class="btn gold" data-a="closeSheet">Fertig</button>`;
+    <button class="btn" data-a="closeSheet">${ic('back')} Zurück</button>`;
 }
 
 /* ---------- Eintragen: Geld ausgegeben / bekommen ---------- */
@@ -1835,12 +1900,12 @@ function dayLabel(s){
   return `${pre}<small>${fmtDay(s)}</small>`;
 }
 function txWhat(X){
-  if(X.kind === 'save') return X.text && X.text !== 'In Pinki gesteckt' ? esc(X.text) : 'Pinki';
-  if(X.kind === 'take') return X.text && X.text !== 'Aus Pinki genommen' ? esc(X.text) : 'Pinki';
+  const old = ['In Pinki gesteckt', 'Aus Pinki genommen', 'Ins Sparschwein gesteckt', 'Aus dem Sparschwein genommen'];
+  if(X.kind === 'save' || X.kind === 'take') return X.text && !old.includes(X.text) ? esc(X.text) : 'Sparschwein';
   if(X.type === 'out' && X.potId && X.potId !== 'other'){ const p = S.pots.find(q => q.id === X.potId); return X.text ? esc(X.text) : p ? esc(p.name) : ''; }
   return esc(X.text);
 }
-const KIND_LABEL = { out: 'Geld ausgegeben', in: 'Geld bekommen', save: 'In Pinki gesteckt', take: 'Aus Pinki genommen' };
+const KIND_LABEL = { out: 'Geld ausgegeben', in: 'Geld bekommen', save: 'Ins Sparschwein gesteckt', take: 'Aus dem Sparschwein genommen' };
 const txKind = X => X.kind || X.type;
 /* Der pinke Knopf „Sag es einfach“ ist immer da – auch ohne Spracherkennung (dann Textfeld). */
 function quickBtn(out){ return `<button class="quick" data-a="say" data-v="${out ? 'out' : 'in'}" id="quickBtn">${svg200(FIG2.icons.sag)}<span><b>Sag es einfach</b><small>${out ? 'zum Beispiel: „Döner 7 Euro“' : 'zum Beispiel: „Pfand 2 Euro“'}</small></span></button>`; }
@@ -1852,7 +1917,7 @@ function vTx(){
   if(X.step === 'what'){
     const tiles = [];
     if(S.settings.buysFood && c.food) tiles.push(`<button class="wt" data-a="txPick" data-v="${c.food.id}">${potPic(c.food, 52)}<b>Mein Essen</b><small>noch ${money(c.foodLeft)}</small></button>`);
-    for(const p of c.pots) tiles.push(`<button class="wt" data-a="txPick" data-v="${p.id}">${potPic(p, 52)}<b>${esc(p.name)}</b>${p.shown > 0 ? `<small>noch ${money(p.shown)}</small>` : p.rest > 0 ? '<small class="alle">Geld reicht nicht</small>' : '<small class="alle">alle</small>'}</button>`);
+    for(const p of c.pots) tiles.push(`<button class="wt" data-a="txPick" data-v="${p.id}">${potPic(p, 52)}<b>${esc(p.name)}</b>${p.plan > 0 && p.rest <= 0 ? '<small class="alle">alles ausgegeben</small>' : `<small>noch ${money(p.rest)}</small>`}</button>`);
     tiles.push(`<button class="wt" data-a="txPick" data-v="other" id="tileOther"><div class="mini" style="width:52px;height:52px;background:var(--card2);color:var(--text)">${ic('pencil')}</div><b>Etwas anderes</b></button>`);
     return `<div class="screen nav">${head}${X.fromConfirm ? '' : quickBtn(true)}<h2 style="margin:0">${X.fromConfirm ? 'In welchen Topf soll das?' : 'Oder tipp an, wofür:'}</h2><div class="wtiles">${tiles.join('')}</div>${err}</div>
       <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Abbrechen</button></div>${navbar('')}`;
@@ -1870,7 +1935,7 @@ function vTx(){
   }
   if(X.step === 'amount'){
     const minD = S.start ? S.start.date : X.date;
-    const q = k === 'save' ? 'Wie viel steckst du in Pinki?' : k === 'take' ? 'Wie viel nimmst du aus Pinki?' : out ? 'Wie viel hast du ausgegeben?' : 'Wie viel hast du bekommen?';
+    const q = k === 'save' ? 'Wie viel steckst du ins Sparschwein?' : k === 'take' ? 'Wie viel nimmst du aus dem Sparschwein?' : out ? 'Wie viel hast du ausgegeben?' : 'Wie viel hast du bekommen?';
     return `<div class="screen nav">${head}
       <p class="muted">für <b style="color:var(--text)">${txWhat(X)}</b></p>
       <div class="daterow"><button class="btn" data-a="txDay" data-v="-1" ${X.date <= minD ? 'disabled' : ''} aria-label="Einen Tag früher">${ic('back')}</button>
@@ -1893,7 +1958,7 @@ function vTx(){
       ${row('amountRow', 'Wie viel', money(X.amount), 'txEdit')}
       ${pinkiKind ? '' : row('textRow', 'Wofür', wofuer || '–', 'txText')}
       ${row('dateRow', 'Wann', `${dayLabel(X.date).replace(/<small>.*<\/small>/, '')}, ${fmtDay(X.date)}`, 'txDate')}
-      ${k === 'out' || k === 'in' ? row('potRow', 'Topf', potObj ? esc(potObj.name) : 'Kein Topf', 'txChangePot', potPicHtml) : ''}
+      ${k === 'out' ? row('potRow', 'Topf', potObj ? esc(potObj.name) : 'Kein Topf', 'txChangePot', potPicHtml) : ''}
     </div>`;
   let note = '', hint = '';
   if(out && X.potId && X.potId !== 'other'){
@@ -1902,8 +1967,8 @@ function vTx(){
     const back = old.potId === X.potId && old.date >= c.pStart ? (old.type === 'out' ? old.amount : -old.amount) : 0;
     if(p && p.plan > 0 && X.date >= c.pStart){
       const after = p.plan - (p.spent - back + X.amount);
-      if(after < 0) note = `Dann ist dein Topf ${esc(p.name)} alle. Du hast dann ${money(-after)} mehr ausgegeben als geplant.`;
-      else if(after === 0) note = `Dann ist dein Topf ${esc(p.name)} ${forPeriod(c)} alle.`;
+      if(after < 0) note = `Dann hast du für ${esc(p.name)} ${money(-after)} mehr ausgegeben als geplant. Das ist okay.`;
+      else if(after === 0) note = `Dann hast du für ${esc(p.name)} ${c.mode === 'week' ? 'diese Woche' : 'diesen Monat'} alles ausgegeben, was du wolltest.`;
     }
   }
   // Zu viel? (mehr als Mein Geld oder sehr großer Betrag)
@@ -1927,7 +1992,7 @@ function vTx(){
   return `<div class="screen nav">${head}<h2 style="margin:0">Stimmt das?</h2>
     ${form}${hint}
     ${big ? `<div class="card warn"><p><b>${big}</b></p></div>` : ''}
-    ${note ? `<div class="card warn"><p><b>${note}</b></p></div>` : ''}</div>
+    ${note ? `<div class="card flat" id="potNote"><p>${note}</p></div>` : ''}</div>
     <div class="flowbar"><button class="btn" data-a="txCancelAsk">${ic('x')} Abbrechen</button><button class="btn green" data-a="txSave">${ic('check')} Ja, speichern</button></div>${navbar('')}`;
 }
 
@@ -1935,7 +2000,7 @@ function vTx(){
 function vSay(){
   const Y = V.say;
   return `<div class="screen nav say-page"><div class="top">${backBtn()}<h1 style="color:var(--pinkText)">Sag es einfach</h1></div>${helpBtn('say')}
-    ${Y.msg ? goldiCard('ask', esc(Y.msg)) : ''}
+    ${Y.msg ? talkCard('ask', esc(Y.msg), null, '', '', 'sayMsg') : ''}
     <div class="setup-head"><div class="fig" style="width:70px;height:70px">${svg200(FIG2.icons.sag)}</div><div class="bubble">Sag, was es war und wie viel. Sag immer „Euro“ dazu.<span class="sub">Zum Beispiel: „Döner 7 Euro“ oder „Pfand 2 Euro“. Bitte immer nur eine Sache.</span></div></div>
     <textarea data-in="sayText" id="sayText" rows="3" maxlength="120" placeholder="zum Beispiel: Döner 7 Euro" enterkeyhint="done">${esc(Y.text)}</textarea>
     ${micOn() ? `<button class="btn pink big" data-a="mic" data-v="say" id="sayMic">${ic('mic')} ${Y.text ? 'Noch einmal sprechen' : 'Sprechen'}</button>`
@@ -2023,19 +2088,33 @@ function vCount(){
       ${numpad(false)}
       <button class="btn" data-a="cntHelp" id="cntHelpBtn">${ic('coin')} Zähl-Hilfe: Scheine und Münzen antippen</button></div>
       <div class="flowbar" style="bottom:calc(10px + env(safe-area-inset-bottom))"><button class="btn" data-a="back">${ic('back')} ${S.settings.noKonto ? 'Abbrechen' : 'Zurück'}</button><button class="btn gold" data-a="cntNext">Weiter ${ic('next')}</button></div>`;
-  const diff = K.diff;
+  const diff = K.diff, more = diff > 0, d = money(Math.abs(diff)), mw = more ? 'mehr' : 'weniger';
+  const bar = btns => `<div class="flowbar" style="bottom:calc(10px + env(safe-area-inset-bottom))">${btns}</div>`;
+  const lock = needsPinFor(diff) && hasPin() ? ` ${ic('lock')}` : '';
+  // Gleich: alles stimmt
   if(diff === 0) return `<div class="screen" style="padding-bottom:110px">${head}
-      ${goldiCard('happy', 'Super! Alles stimmt.', null, `Die App und dein Geld sind gleich: ${money(c.bal)}.`)}</div>
-      <div class="flowbar" style="bottom:calc(10px + env(safe-area-inset-bottom))"><button class="btn green" data-a="cntOk">Weiter ${ic('next')}</button></div>`;
-  const more = diff > 0;
+      ${goldiCard('happy', K.after ? 'Super! Jetzt stimmt alles.' : 'Super! Alles stimmt.', null, `Goldi dachte auch: ${money(c.bal)}.`)}</div>
+      ${bar(`<button class="btn green" data-a="cntOk">Weiter ${ic('next')}</button>`)}`;
+  // Unterschied unter 2 €: keine Fragen
+  if(Math.abs(diff) < 200) return `<div class="screen" style="padding-bottom:110px">${head}
+      ${goldiCard('happy', `Fast genau! ${K.after ? `Nur noch ${d} ${mw}.` : `Nur ${d} ${mw}.`}`, null, `Goldi merkt sich jetzt ${money(K.counted)}.`)}
+      ${K.after ? '' : `<button class="btn small" data-a="cntAgain" style="align-self:center" id="cntAgainBtn">Ich zähle noch mal.</button>`}</div>
+      ${bar(`<button class="btn green" data-a="cntKnow" data-v="near">Weiter ${ic('next')}</button>`)}`;
+  // Nach dem Eintragen: noch ein Rest von 2 € oder mehr
+  if(K.after) return `<div class="screen" style="padding-bottom:110px">${head}
+      ${goldiCard('ask', `Jetzt sind es noch ${d} ${mw}.`, null, `Goldi merkt sich einfach ${money(K.counted)}. Okay?`)}
+      <div class="list">
+        <button class="btn green" data-a="cntKnow" data-v="ok" id="cntOkayBtn">Ja, okay.${lock}</button>
+        <button class="btn" data-a="cntAdd" id="cntAddBtn">Ich habe noch etwas vergessen.</button>
+      </div></div>`;
+  // Unterschied 2 € oder mehr
   return `<div class="screen" style="padding-bottom:110px">${head}
-    ${goldiCard('ask', more ? `Du hast ${money(diff)} mehr, als die App denkt.` : `Du hast ${money(-diff)} weniger, als die App denkt.`, null,
-      `Die App denkt: ${money(c.bal)}. Du hast gezählt: ${money(K.counted)}.`)}
-    <p><b>${more ? 'Hast du Geld bekommen und nicht eingetragen?' : 'Hast du Geld ausgegeben und nicht eingetragen?'}</b></p>
+    ${goldiCard('ask', `Du hast ${d} ${mw}, als Goldi dachte.`, null, `Goldi dachte: ${money(c.bal)}. Du hast gezählt: ${money(K.counted)}.`)}
+    <p><b>Das passiert. Was ist los?</b></p>
     <div class="list">
-      <button class="btn ${more ? 'green' : 'orange'}" data-a="cntAdd" id="cntAddBtn">${more ? 'Ja, jetzt eintragen' : 'Ja, jetzt eintragen'}</button>
-      <button class="btn" data-a="cntFix">Nein, App korrigieren${needsPinFor(diff) && hasPin() ? ` ${ic('lock')}` : ''}</button>
-      <button class="btn" data-a="cntAgain">Noch einmal zählen</button>
+      <button class="btn ${more ? 'green' : 'orange'}" data-a="cntAdd" id="cntAddBtn">${more ? 'Ich habe Geld bekommen und nicht eingetragen.' : 'Ich habe vergessen, etwas einzutragen.'}</button>
+      <button class="btn" data-a="cntAgain">Ich zähle noch mal.</button>
+      <button class="btn" data-a="cntKnow" data-v="dunno" id="cntDunnoBtn">Ich weiß es nicht.${lock}</button>
     </div></div>`;
 }
 
@@ -2058,9 +2137,9 @@ function vCal(){
     if(!list.length && !isT) html += `<div class="day empty"><div class="dl"><b>${d}.</b><small>${WD[wday(s)]}</small></div></div>`;
     else html += `<div class="day ${isT ? 'today' : ''}" ${isT ? 'id="todayRow"' : ''}><div class="dl"><b>${d}</b><small>${WD[wday(s)]}</small>${isT ? '<em>Heute</em>' : ''}</div>
       <div class="dtx">${list.length ? list.map(x => {
-        const p = x.potId ? S.pots.find(q => q.id === x.potId) : null;
-        const label = x.kind === 'save' ? 'In Pinki gesteckt' : x.kind === 'take' ? 'Aus Pinki genommen' : x.kind === 'buy' ? `Aus Pinki gekauft · ${esc(x.text)}` : p ? esc(p.name) + (x.text && x.text !== p.name ? ` · ${esc(x.text)}` : '') : esc(x.text);
-        return `<button class="ci ${x.kind === 'buy' ? 'in' : x.type} ${fut ? 'later' : ''}" data-a="cItem" data-v="${esc(x.id)}">${x.rec ? `<span class="ar">${svg200(FIG2.icons[x.type === 'in' ? 'regel' : 'fix'])}</span>` : x.kind ? ic('pig') : x.type === 'out' ? ic('cart') : ic('coin')}
+        const p = x.potId && x.type === 'out' ? S.pots.find(q => q.id === x.potId) : null;
+        const label = x.corr ? 'Geld nachgezählt' : x.kind === 'save' ? 'Ins Sparschwein gesteckt' : x.kind === 'take' ? 'Aus dem Sparschwein genommen' : x.kind === 'buy' ? `Aus dem Sparschwein gekauft · ${esc(x.text)}` : p ? esc(p.name) + (x.text && x.text !== p.name ? ` · ${esc(x.text)}` : '') : esc(x.text);
+        return `<button class="ci ${x.kind === 'buy' ? 'in' : x.type} ${fut ? 'later' : ''}" data-a="cItem" data-v="${esc(x.id)}">${x.rec ? `<span class="ar">${svg200(FIG2.icons[x.type === 'in' ? 'regel' : 'fix'])}</span>` : x.corr ? ic('zaehlen') : x.kind ? ic('pig') : x.type === 'out' ? ic('cart') : ic('coin')}
           <span class="w"><span><span class="amt ${x.rec ? 'big' : ''}">${x.kind === 'buy' ? '' : x.type === 'in' ? '+ ' : '− '}${money(x.amount)}</span>${fut ? '<span class="tag">kommt noch</span>' : ''}</span><span class="lbl">${label}</span>${x.rec ? `<span class="rh">${rhText(x.rh)}</span>` : ''}</span></button>`;
       }).join('') : '<span class="muted small" style="padding:10px 0">Heute noch nichts eingetragen.</span>'}</div></div>`;
     if(wday(s) === 0 && d < n) html += '<hr class="wk">';
@@ -2080,63 +2159,71 @@ function vCal(){
 function vSave(){
   const c = calcAt(S, today()), g = S.savings.goal, P = V.pk;
   const head = (title, back) => `<div class="top">${back ? backBtn() : ''}<h1>${title}</h1></div>${helpBtn('save')}`;
-  if(P && P.step === 'buyName') return `<div class="screen nav withacts">${head('Mit Geld aus Pinki kaufen', true)}
-      <div class="setup-head"><div class="fig" style="width:70px;height:70px">${pinki('ask')}</div><div class="bubble">Was kaufst du mit dem Geld aus Pinki?</div></div>
+  const pk = (text, sub) => `<div class="setup-head"><div class="fig" style="width:70px;height:70px">${pinki('ask')}</div><div class="bubble">${text}${sub ? `<span class="sub">${sub}</span>` : ''}</div></div>`;
+  const per = isWeek(S) ? 'diese Woche' : 'diesen Monat';
+  // Geld rausnehmen: Pinki fragt zuerst, wofür (Stefan, 4.12.)
+  if(P && P.step === 'why') return `<div class="screen nav withacts">${head('Geld aus dem Sparschwein nehmen', true)}
+      ${pk('Wofür ist das Geld?', `In deinem Sparschwein sind ${money(c.pinki)}.`)}
+      <div class="list" id="pkWhy">
+        ${g ? `<button class="btn pink" data-a="pkWhy" data-v="goal" id="pkWhyGoal">Ich kaufe meinen Wunsch: ${esc(g.name)}</button>` : ''}
+        <button class="btn" data-a="pkWhy" data-v="buy" id="pkWhyBuy">Ich kaufe etwas anderes.</button>
+        <button class="btn" data-a="pkWhy" data-v="take" id="pkWhyTake">Ich will es ${per} ausgeben.</button>
+      </div></div>
+      <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Zurück</button></div>${navbar('save')}`;
+  if(P && P.step === 'buyName') return `<div class="screen nav withacts">${head('Geld aus dem Sparschwein nehmen', true)}
+      ${pk('Was kaufst du?')}
       <div class="inrow"><input type="text" data-in="buyName" value="${esc(P.name || '')}" placeholder="zum Beispiel: Kopfhörer" maxlength="30">${micBtn('buyName')}</div>
       ${V.err ? `<p class="err">${esc(V.err)}</p>` : ''}</div>
       <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Zurück</button><button class="btn pink" data-a="pkBuyNext">Weiter ${ic('next')}</button></div>${navbar('save')}`;
   if(P && P.step === 'amount'){
     const take = P.mode === 'take', buy = P.mode === 'buy' || P.mode === 'goalBuy';
-    const title = buy ? (P.mode === 'goalBuy' ? 'Ich habe es gekauft' : 'Mit Geld aus Pinki kaufen') : take ? 'Geld aus Pinki nehmen' : 'Geld in Pinki stecken';
+    const title = take || buy ? 'Geld aus dem Sparschwein nehmen' : 'Geld ins Sparschwein stecken';
     const q = buy ? `Wie viel hat ${esc(P.name)} gekostet?` : take ? 'Wie viel nimmst du aus deinem Sparschwein?' : 'Wie viel steckst du in dein Sparschwein?';
-    const sub = buy ? `Das Geld kommt direkt aus Pinki. Mein Geld bleibt gleich. In Pinki sind jetzt ${money(c.pinki)}.` : take ? `Das Geld kommt zu Mein Geld. In Pinki sind jetzt ${money(c.pinki)}.` : `In Pinki sind jetzt ${money(c.pinki)}.`;
+    const sub = buy ? `Das Geld kommt aus deinem Sparschwein. Mein Geld bleibt gleich. Im Sparschwein sind jetzt ${money(c.pinki)}.`
+      : take ? `Das Geld kommt zu Mein Geld. Im Sparschwein sind jetzt ${money(c.pinki)}.` : `Im Sparschwein sind jetzt ${money(c.pinki)}.`;
     return `<div class="screen nav withacts">${head(title, true)}
-      <div class="setup-head"><div class="fig" style="width:70px;height:70px">${pinki('ask')}</div><div class="bubble">${q}<span class="sub">${sub}</span></div></div>
+      ${pk(q, sub)}
       ${numpad(false)}${V.err ? `<p class="err">${esc(V.err)}</p>` : ''}</div>
       <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Zurück</button><button class="btn pink" data-a="pkSave">${ic('check')} Fertig</button></div>${navbar('save')}`;
   }
-  if(P && P.step === 'goalName') return `<div class="screen nav withacts">${head('Mein Sparziel', true)}
-      <div class="setup-head"><div class="fig" style="width:70px;height:70px">${pinki('ask')}</div><div class="bubble">Worauf sparst du?</div></div>
+  if(P && P.step === 'goalName') return `<div class="screen nav withacts">${head('Mein Wunsch', true)}
+      ${pk('Was wünschst du dir?')}
       <div class="inrow"><input type="text" data-in="goalName" value="${esc(P.name || '')}" placeholder="zum Beispiel: Kopfhörer" maxlength="24">${micBtn('goalName')}</div>
       <p class="muted">Such dir ein Bild aus:</p>
       <div class="grid4">${POT_ICONS.map(i => `<button class="btn ${P.icon === i ? 'sel' : ''}" data-a="pkIcon" data-v="${i}" aria-label="${i}">${ic(i)}</button>`).join('')}</div>
       ${V.err ? `<p class="err">${esc(V.err)}</p>` : ''}</div>
       <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Zurück</button><button class="btn pink" data-a="pkGoalNext">Weiter ${ic('next')}</button></div>${navbar('save')}`;
-  if(P && P.step === 'goalAmount') return `<div class="screen nav withacts">${head('Mein Sparziel', true)}
-      <div class="setup-head"><div class="fig" style="width:70px;height:70px">${pinki('ask')}</div><div class="bubble">Wie viel Geld brauchst du dafür?<span class="sub">${esc(P.name)}</span></div></div>
+  if(P && P.step === 'goalAmount') return `<div class="screen nav withacts">${head('Mein Wunsch', true)}
+      ${pk('Wie viel Geld brauchst du dafür?', esc(P.name))}
       ${numpad(false)}${V.err ? `<p class="err">${esc(V.err)}</p>` : ''}</div>
       <div class="flowbar"><button class="btn" data-a="back">${ic('back')} Zurück</button><button class="btn pink" data-a="pkGoalSave">${ic('check')} Fertig</button></div>${navbar('save')}`;
   const reached = g && c.pinki >= g.target;
+  const ask = isWeek(S) ? 'Nach dem Wochen-Check frage ich dich, ob du etwas sparen willst.' : 'Am Monatsende frage ich dich, ob du etwas sparen willst.';
   return `<div class="screen nav">
     ${head('Mein Sparschwein')}
-    <div class="card goldi" id="pinkiCard"><div class="fig">${pinki(reached ? 'proud' : 'ask')}</div><div class="say">
-      <p>${reached ? `Super! Du hast genug für ${esc(g.name)} gespart!` : (g ? 'Hier sparst du für dein Ziel.' : 'Sparst du auf etwas? Dann leg ein Ziel fest.') + (isWeek(S) ? ' Nach dem Wochen-Check frage ich dich, ob du etwas sparen willst.' : ' Am Monatsende frage ich dich, ob du etwas sparen willst.')}</p>
-      <p class="sub">Ich bin dein echtes Sparschwein zu Hause. Die App merkt sich nur, wie viel drin ist.</p></div></div>
+    <div class="setup-head" id="pinkiCard"><div class="fig">${pinki(reached ? 'proud' : 'ask')}</div><div class="bubble">${reached ? `Super! Du hast genug für ${esc(g.name)} gespart!` : 'Ich merke mir, wie viel in deinem Sparschwein ist.'}
+      <span class="sub">${reached ? 'Ich merke mir, wie viel in deinem Sparschwein ist. ' : ''}${g ? '' : 'Sparst du auf etwas? Dann such dir einen Wunsch aus. '}${ask}</span></div></div>
     <div class="card" id="goalCard">
-      ${g ? `<div class="row" style="align-items:center"><div class="mini" style="background:var(--pinkBg);color:var(--text)">${ic(g.icon || 'star')}</div><div style="flex:1"><span class="small muted">Mein Sparziel</span><br><b style="font-size:1.2em">${esc(g.name)}</b></div></div>
+      ${g ? `<div class="row" style="align-items:center"><div class="mini" style="background:var(--pinkBg);color:var(--text)">${ic(g.icon || 'star')}</div><div style="flex:1"><span class="small muted">Mein Wunsch</span><br><span>Dafür sparst du: <b style="font-size:1.2em">${esc(g.name)}</b></span></div></div>
         <p style="margin-top:10px"><b style="font-size:1.8em" class="num">${money(c.pinki)}</b> <span class="muted">von ${money(g.target)}</span></p>
         <div class="hb" style="height:22px;margin:8px 0"><i style="width:${Math.min(100, Math.max(0, c.pinki / g.target * 100))}%;background:var(--pink)"></i></div>
-        <p>${reached ? 'Ziel erreicht!' : `Noch <b>${money(g.target - c.pinki)}</b>. Das schaffst du!`}</p>`
+        <p>${reached ? 'Geschafft! Du hast genug gespart.' : `Noch <b>${money(g.target - c.pinki)}</b>. Das schaffst du!`}</p>`
       : `<p class="small muted">In deinem Sparschwein sind</p><p><b style="font-size:1.8em" class="num">${money(c.pinki)}</b></p>`}
-      <div class="list" style="margin-top:12px"><button class="btn pink" data-a="pkStart" data-v="save">Geld in Pinki stecken</button><button class="btn" data-a="pkStart" data-v="take">Geld aus Pinki nehmen</button>
-        <button class="btn" data-a="pkStart" data-v="buy" id="pkBuyBtn">${ic('cart')} Mit Geld aus Pinki kaufen</button></div>
-      ${g && c.pinki > 0 ? `<button class="btn green" data-a="pkGoalBought" style="margin-top:10px" id="pkBoughtBtn">${ic('check')} Ich habe ${esc(g.name)} gekauft</button>` : ''}
+      <div class="list" style="margin-top:12px"><button class="btn pink" data-a="pkStart" data-v="save" id="pkSaveBtn">Geld ins Sparschwein stecken</button>
+        <button class="btn" data-a="pkStart" data-v="out" id="pkOutBtn">Geld aus dem Sparschwein nehmen</button></div>
     </div>
-    <button class="btn" data-a="pkGoal">${g ? (reached ? 'Neues Sparziel' : 'Sparziel ändern') : 'Sparziel festlegen'}</button>
-    ${g ? `<button class="btn small" style="align-self:center" data-a="pkGoalDel">Sparziel löschen</button>` : ''}
+    <button class="btn" data-a="pkGoal">${g ? (reached ? 'Neuer Wunsch' : 'Wunsch ändern') : 'Wunsch aussuchen'}</button>
+    ${g ? `<button class="btn small" style="align-self:center" data-a="pkGoalDel">Wunsch löschen</button>` : ''}
   </div>${navbar('save')}`;
 }
 
-/* =========================================================
-   Teil 4: Einrichtung, Assistenten, Einstellungen, PIN
-   ========================================================= */
 function vWelcome(){
   return `<div class="screen welcome">
     <div class="fig">${goldi('cheer')}</div>
-    <h1 style="font-size:2em">Mein Geld <span class="betatag">Beta 2.4.2</span></h1>
-    <div class="bubble" style="flex:none">Hi, ich bin Goldi! Ich helfe dir, dein Geld im Blick zu behalten.</div>
+    <h1 style="font-size:2em">Mein Geld <span class="betatag">Beta 2.5</span></h1>
+    <div class="bubble tu" style="flex:none">Hi, ich bin Goldi! Ich helfe dir, dein Geld im Blick zu behalten.</div>
     <button class="btn gold big" style="max-width:320px" data-a="startSetup">Los geht's ${ic('next')}</button>
-    <button class="btn" style="max-width:320px" data-a="openRestore" id="welcomeRestore">${ic('back')} Ich habe meine Daten schon gesichert</button>
+    <button class="btn" style="max-width:320px" data-a="openRestore" id="welcomeRestore">${ic('back')} Gesicherte Daten zurückholen</button>
   </div>`;
 }
 /* Wiederherstellen schon auf der Willkommen-Seite (2.3) */
@@ -2187,7 +2274,7 @@ function foodHighCheck(cents, next, retry){
   const btns = [];
   if(per > 0) btns.push({ label: `${money(per)} ${unit} nehmen`, cls: 'gold', fn: () => next(per) });
   btns.push({ label: `Bei ${money(cents)} bleiben`, fn: () => next(cents) }, { label: 'Neuen Betrag eingeben', fn: retry });
-  dialog(`Bis ${end} brauchst du dafür ${money(c.foodLeft)}. Nach den festen Kosten hast du aber nur ${money(avail)}.${per > 0 ? `\n\nUnser Vorschlag: ${money(per)} ${unit}.` : ''}\n\nDu kannst trotzdem bei ${money(cents)} bleiben. Dann zeigt dir die App, wie viel fehlt.`, btns, 'worried');
+  dialog(`Bis ${end} brauchst du dafür ${money(c.foodLeft)}. Nach den festen Kosten hast du aber nur ${money(avail)}.${per > 0 ? `\n\nMein Vorschlag: ${money(per)} ${unit}.` : ''}\n\nDu kannst trotzdem bei ${money(cents)} bleiben. Dann zeigt dir die App, wie viel fehlt.`, btns, 'worried');
   return true;
 }
 function todayRecs(){ const t = today(); return D ? D.rec.filter(r => occ({ ...r, validFrom: null, validTo: null }, t, t).length > 0) : []; }
@@ -2211,7 +2298,7 @@ function vSetup(){
   const yn = v => v === true ? 'yes' : v === false ? 'no' : null;
   switch(s){
     case 'hello': return wrap(setupHead('Hi, ich bin Goldi!', 'Ich stelle dir ein paar Fragen. Dann richte ich die App für dich ein. Das dauert ein paar Minuten.', 'cheer')
-      + `<div class="card"><p>Die App zeigt dir: <b>Reicht mein Geld noch bis zum Monatsende?</b> Oder bis Sonntag, wenn du jede Woche Geld bekommst.</p></div>`, setupFoot(`Los geht's ${ic('next')}`, true));
+      + `<div class="card"><p>Die App zeigt dir: <b>Reicht dein Geld noch bis zum Monatsende?</b> Oder bis Sonntag, wenn du jede Woche Geld bekommst.</p></div>`, setupFoot(`Los geht's ${ic('next')}`, true));
     case 'name': return wrap(setupHead('Wie heißt du?') + `<div class="inrow"><input type="text" data-in="name" value="${esc(D.name)}" placeholder="Dein Name" maxlength="30" autocomplete="given-name" enterkeyhint="next">${micBtn('name')}</div>`, setupFoot());
     case 'hasKonto': return wrap(setupHead('Hast du ein Konto bei einer Bank?', 'Manche Menschen haben nur Bargeld. Das ist okay.')
       + choice('setKonto', 'yes', yn(D.hasKonto), 'Ja, ich habe ein Konto') + choice('setKonto', 'no', yn(D.hasKonto), 'Ich habe kein Konto', 'Ich habe nur Bargeld.'), setupFoot());
@@ -2246,17 +2333,17 @@ function vSetup(){
         + `<div class="sw"><button class="btn ${D.foodPer === 'day' ? 'sel' : ''}" data-a="foodPer" data-v="day">Pro Tag</button><button class="btn ${D.foodPer === 'week' ? 'sel' : ''}" data-a="foodPer" data-v="week">Pro Woche</button></div>`
         + numpad(false) + `<p class="muted" style="text-align:center">${cents ? `Für Essen hast du dann noch ${money(draftCalc(cents, D.foodPer).foodLeft)} ${D.horizon === 'week' ? 'bis Sonntag' : 'bis zum Monatsende'}.` : D.foodPer === 'week' ? 'Tipp: Viele brauchen 35 bis 55 € pro Woche.' : 'Tipp: Viele brauchen 5 bis 8 € am Tag.'}</p>`, setupFoot());
     }
-    case 'pots': return `<div class="screen" style="padding-bottom:110px">${setupHead('Willst du Töpfe anlegen?', 'Ein Topf ist Geld, das du für etwas einplanst. Zum Beispiel für Kleidung. So weißt du immer, wofür dein Geld da ist.')}
+    case 'pots': return `<div class="screen" style="padding-bottom:110px">${setupHead('Willst du Töpfe anlegen?', topfText(D.horizon === 'week'))}
       <div class="list">${D.buysFood ? `<div class="prow">${potPic({ food: true })}<div class="m"><b>Mein Essen</b><span class="small">${money(D.food)} ${D.foodPer === 'week' ? 'pro Woche' : 'am Tag'}</span></div></div>` : ''}
         ${D.pots.map(p => `<div class="prow">${potPicDraft(p)}<div class="m"><b style="overflow-wrap:anywhere">${esc(p.name)}</b><span class="small">${money(p.amount)} ${D.horizon === 'week' ? 'pro Woche' : 'im Monat'}</span></div>
           <button class="iconbtn plain" data-a="delPot" data-v="${p.id}" aria-label="Löschen">${ic('x')}</button></div>`).join('')}</div>
       ${D.pots.length >= 5 ? `<p class="muted">Du hast schon 5 Töpfe. Mehr geht nicht.</p>` : D.pots.length ? `<button class="btn" data-a="newPot">${ic('plus')} Noch ein Topf</button>` : `<button class="btn green big" data-a="newPot">Ja</button>`}
       ${err}</div>${D.pots.length ? setupFoot() : `<div class="flowbar" style="bottom:calc(10px + env(safe-area-inset-bottom))"><button class="btn" data-a="oback">${ic('back')} Zurück</button><button class="btn" data-a="onext">Nein, weiter ${ic('next')}</button></div>`}`;
-    case 'pinki': return wrap(setupHead('Willst du mit Pinki sparen?', `Pinki ist dein Sparschwein. Dafür brauchst du ein echtes Sparschwein oder eine Spardose zu Hause. ${D.horizon === 'week' ? 'Nach dem Wochen-Check fragt Pinki, ob du etwas sparen willst.' : 'Wenn am Monatsende Geld übrig ist, fragt Pinki: Willst du etwas sparen?'}`, 'pinki')
+    case 'pinki': return wrap(setupHead('Willst du mit Pinki sparen?', `Pinki merkt sich, wie viel in deinem Sparschwein ist. Dafür brauchst du ein echtes Sparschwein oder eine Spardose zu Hause. ${D.horizon === 'week' ? 'Nach dem Wochen-Check fragt Pinki, ob du etwas sparen willst.' : 'Wenn am Monatsende Geld übrig ist, fragt Pinki: Willst du etwas sparen?'}`, 'ask')
       + choice('setPinki', 'yes', yn(D.pinki), 'Ja, ich spare mit Pinki') + choice('setPinki', 'no', yn(D.pinki), 'Nein, jetzt nicht', 'Du kannst das später in den Einstellungen anmachen.'), setupFoot());
     case 'pinkiStart': return wrap(setupHead('Ist schon Geld in deinem Sparschwein?', 'Gib ein, wie viel drin ist. Wenn es leer ist, tipp einfach auf Weiter.', 'pinki') + numpad(false), setupFoot());
     case 'rule': return wrap(setupHead('Ganz wichtig!', 'Trag immer alles ein, was du ausgibst und was du bekommst. Sonst stimmt die App nicht. Ich frage dich jeden Tag kurz nach.', 'worried')
-      + `<div class="card"><p><b>Einmal pro Woche</b> machen wir zusammen den Wochen-Check: Du zählst dein Geld, und wir schauen, ob die App stimmt.</p></div>`, setupFoot(`Verstanden ${ic('check')}`));
+      + talkCard('hug', 'Einmal pro Woche machen wir mit dir den Wochen-Check.', null, 'Du zählst dein Geld. Dann sehen wir, ob die App stimmt.', '', 'checkTalk'), setupFoot(`Verstanden ${ic('check')}`));
     default: {
       const ins = D.rec.filter(r => r.type === 'in').length, outs = D.rec.filter(r => r.type === 'out').length;
       return wrap(setupHead('Fertig! Schau noch einmal, ob alles stimmt.', '', 'happy') + `<div class="card">
@@ -2305,12 +2392,12 @@ function vEditor(){
   if(E.kind === 'food'){
     if(E.sub === 0) return wrap(edHead('Wie viel Geld brauchst du für dein Essen?', 'Für Frühstück, Mittag und Abendessen zusammen.')
       + `<div class="sw"><button class="btn ${x.per === 'day' ? 'sel' : ''}" data-a="edPer" data-v="day">Pro Tag</button><button class="btn ${x.per === 'week' ? 'sel' : ''}" data-a="edPer" data-v="week">Pro Woche</button></div>` + numpad(false), edFoot());
-    return wrap(edHead('Stimmt das?') + `<div class="card sentence">Du planst <b>${money(x.amount)}</b> ${x.per === 'week' ? 'pro Woche' : 'am Tag'} für <b>Mein Essen</b> ein.</div>`, edFoot(`${ic('check')} Ja, speichern`, 'green'));
+    return wrap(edHead('Stimmt das?') + `<div class="card sentence">Für dein Essen brauchst du <b>${money(x.amount)}</b> ${x.per === 'week' ? 'pro Woche' : 'am Tag'}.</div>`, edFoot(`${ic('check')} Ja, speichern`, 'green'));
   }
   if(E.kind === 'pot'){
     // 2.3: Vorgeschlagene Töpfe behalten ihren Namen. Eigene Töpfe frei benennen, mit „Noch X Zeichen“.
     const fixedName = E.editId && x.cat && CAT_BY[x.cat] && CAT_BY[x.cat].name === x.name;
-    if(E.sub === 0) return wrap(edHead('Wofür ist der Topf?')
+    if(E.sub === 0) return wrap(edHead('Wofür ist der Topf?', E.editId ? '' : topfText(edWeek()))
       + (fixedName ? `<div class="card flat"><b style="font-size:1.2em">${esc(x.name)}</b><p class="small muted" style="margin-top:4px">Diesen Namen hat die App vorgeschlagen. Er bleibt so.</p></div>`
       : `<p class="muted" style="margin:0">${E.editId ? 'Schreib einen neuen Namen:' : 'Tipp einen Vorschlag an. Oder schreib selbst:'}</p>
         <div class="inrow"><input type="text" data-in="edName" value="${esc(x.name || '')}" placeholder="zum Beispiel: Kleidung" maxlength="${POT_NAME_MAX}">${micBtn('edName')}</div>
@@ -2321,8 +2408,8 @@ function vEditor(){
         <div class="grid4">${POT_ICONS.map(i => `<button class="btn ${!x.photo && x.icon === i ? 'sel' : ''}" data-a="edIcon" data-v="${i}" aria-label="Bild ${i}">${ic(i)}</button>`).join('')}</div>
         <label class="btn">${x.photo ? `<img src="${x.photo}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover">` : ''} Eigenes Foto wählen<input type="file" accept="image/*" data-in="photo" hidden></label>`, edFoot());
     const pp = edWeek() ? 'pro Woche' : 'im Monat';
-    if(E.sub === 1) return wrap(edHead(`Wie viel Geld planst du ${pp} für ${esc(x.name)} ein?`, E.reask ? `Dein Topf gilt jetzt ${pp}. Vorher waren es ${money(S.pots.find(q => q.id === E.editId).amount)} ${pp === 'pro Woche' ? 'im Monat' : 'pro Woche'}.` : '') + numpad(false), edFoot());
-    return wrap(edHead('Stimmt das?') + `<div class="card sentence">Du planst <b>${money(x.amount)}</b> ${pp} für <b>${esc(x.name)}</b> ein.</div>`, edFoot(`${ic('check')} Ja, speichern`, 'green'));
+    if(E.sub === 1) return wrap(edHead(`Wie viel willst du ungefähr ${pp} für ${esc(x.name)} ausgeben?`, E.reask ? `Dein Topf gilt jetzt ${pp}. Vorher waren es ${money(S.pots.find(q => q.id === E.editId).amount)} ${pp === 'pro Woche' ? 'im Monat' : 'pro Woche'}.` : '') + numpad(false), edFoot());
+    return wrap(edHead('Stimmt das?') + `<div class="card sentence">Für <b>${esc(x.name)}</b> willst du ungefähr <b>${money(x.amount)}</b> ${pp} ausgeben.</div>`, edFoot(`${ic('check')} Ja, speichern`, 'green'));
   }
   const isIn = E.kind === 'in';
   if(E.sub === 0) return wrap(edHead(isIn ? 'Wofür bekommst du das Geld?' : 'Wofür bezahlst du?')
@@ -2444,8 +2531,8 @@ function vSettings(){
 
     <h2 class="sec" id="secHilfe">Hilfe</h2>
     <div class="card" id="fixCard">${H(gp('zaehlt', 'ask'), 'Mein Geld stimmt nicht')}
-      <p class="muted" style="margin-bottom:10px">Zähl dein Geld. Dann kannst du die App korrigieren.</p>
-      <button class="btn" data-a="startCount" data-v="corr">Geld korrigieren</button></div>
+      <p class="muted" style="margin-bottom:10px">Zähl dein Geld. Dann stimmt die App wieder.</p>
+      <button class="btn" data-a="startCount" data-v="corr">Geld nachzählen</button></div>
 
     <h2 class="sec" id="secGeld">Mein Geld</h2>
     <div class="card">${H(sic('regel'), 'Regelmäßig Geld bekommen')}${recList('in')}</div>
@@ -2472,7 +2559,7 @@ function vSettings(){
       <div class="sw">${opt('setSave', 'yes', st.savingsOn ? 'yes' : 'no', 'An')}${opt('setSave', 'no', st.savingsOn ? 'yes' : 'no', 'Aus')}</div></div></div>
 
     <div class="card" id="checkCard">${H(gp('daumen', 'happy'), 'Wochen-Check')}<div class="list">
-      <p class="muted">Einmal in der Woche zählst du dein Geld. Dann sehen wir, ob die App stimmt.</p>
+      <p class="muted">Einmal in der Woche zählst du dein Geld. Dann siehst du, ob die App stimmt.</p>
       <div class="sw">${opt('setCheckOn', 'yes', st.checkOn !== false ? 'yes' : 'no', 'An')}${opt('setCheckOn', 'no', st.checkOn !== false ? 'yes' : 'no', 'Aus')}</div>
       ${st.checkOn !== false ? `<p class="muted">An welchem Tag willst du dein Geld zählen?</p>
       <div class="grid2">${[1,2,3,4,5,6,0].map(w => `<button class="btn ${st.checkDay === w ? 'sel' : ''}" data-a="setCheckDay" data-v="${w}">${st.checkDay === w ? ic('check') : ''}${WD[w]}</button>`).join('')}</div>` : ''}
@@ -2517,7 +2604,7 @@ function vSettings(){
       ${kv('Kommt noch', money(c.pendingIn))}
       ${kv('Feste Kosten, die noch kommen', money(c.pendingFix))}
       ${kv(`Mein Essen: Plan ${money(c.foodBudget)} − ausgegeben ${money(c.foodSpent)}`, money(c.foodLeft))}
-      ${kv('In Töpfen (übrig)', money(c.P))}
+      ${kv('Töpfe: noch übrig (zieht nichts ab)', money(c.P))}
       ${kv('Nach festen Kosten und Essen (A)', money(c.A), c.A < 0 ? 'neg' : '')}
       ${kv('Kannst du noch ausgeben (grün)', money(c.green))}
       ${kv('Fehlt', money(c.totalMiss))}
@@ -2530,12 +2617,14 @@ function vSettings(){
 /* =========================================================
    Teil 5: Anzeigen, Touren, Mikrofon, Zurück-Taste
    ========================================================= */
+/* 2.5: Erklärung Topf (Stefan, 4.12.): beim Anlegen eines Topfs und in der Hilfe-Tour */
+function topfText(week){ return `Ein Topf ist dein Plan. Zum Beispiel: Für Freizeit willst du ungefähr 30 € ${week ? 'in der Woche' : 'im Monat'} ausgeben. Das Geld bleibt bei dir. Der Topf zeigt dir, wie viel du davon noch übrig hast.`; }
 const TOURS = {
   home: [
-    { sel: '#moneyCard .ebar', text: 'Hier siehst du dein Geld. Die Leiste zeigt, wofür es schon eingeplant ist.' },
-    { sel: '#freeBox', text: 'Grün: Das kannst du noch ausgeben. Mein Essen, deine Töpfe und die festen Kosten sind schon eingeplant.' },
+    { sel: '#moneyCard .ebar', text: 'Hier siehst du dein Geld. Die Leiste zeigt, wie viel du für Essen und feste Kosten behalten musst.' },
+    { sel: '#freeBox', text: 'Grün: Das kannst du noch ausgeben. Das Geld für Mein Essen und die festen Kosten ist schon abgezogen.' },
     { sel: '#foodRow', text: 'Das ist Mein Essen. Jeden Tag kommt dein Essensgeld für heute zu dem Geld, das du noch ausgeben kannst. Davon kaufst du dein Essen. Erst wenn du mehr kaufst, wird Mein Essen kleiner.' },
-    { sel: '#potList', text: 'Hier siehst du alle deine Töpfe. Ein Topf ist Geld, das du für etwas einplanst.' },
+    { sel: '#potList', text: () => 'Hier siehst du deine Töpfe. ' + topfText(isWeek(S)) },
     { sel: '#actOut', text: 'Hier trägst du ein, wenn du Geld ausgegeben hast.' },
     { sel: '#actSay', text: 'Oder du sagst es einfach. Zum Beispiel: „Döner 7 Euro“. Ich mache daraus einen Eintrag.' },
     { sel: '#actIn', text: 'Hier trägst du ein, wenn du Geld bekommen hast.' },
@@ -2543,14 +2632,15 @@ const TOURS = {
   ],
   cal: [{ sel: '#calDays', text: 'Hier siehst du jeden Tag, was du eingetragen hast. Tipp auf einen Eintrag. Dann kannst du ihn ändern.' },
         { sel: '#calNav', text: 'Mit den Pfeilen siehst du den Monat davor oder danach.' }],
-  save: [{ sel: '#goalCard', text: 'Hier sparst du für dein Ziel. Ich bin dein echtes Sparschwein zu Hause. Die App merkt sich nur, wie viel drin ist.', who: 'pinki' }],
+  save: [{ sel: '#goalCard', text: 'Ich merke mir, wie viel in deinem Sparschwein ist.', who: 'pinki' }],
+  pots: [{ sel: '.sheet h1', text: () => topfText(isWeek(S)) }],
   settings: [{ sel: '.screen h1', text: 'Hier stellst du alles ein. Manches geht nur mit PIN.' },
              { sel: '#fixCard', text: 'Ganz oben: Wenn dein Geld in der App nicht stimmt, tipp hier. Dann zählst du nach.' },
              { sel: '#secGeld', text: 'Darunter: dein Geld, Mein Essen und deine Töpfe. Dann Pinki und Goldi, wie die App aussieht und die Sicherheit.' }],
   tx: [{ sel: '.screen h1', text: 'Hier trägst du Geld ein. Tipp an, wofür. Dann gib ein, wie viel. Zum Schluss fragt die App: Stimmt das?' }],
   say: [{ sel: '#sayText', text: 'Sag oder schreib, was es war und wie viel. Zum Beispiel: „Döner 7 Euro“. Immer nur einen Betrag.' },
         { sel: '.flowbar .gold', text: 'Dann tipp auf Fertig. Danach fragt die App: Stimmt das?' }],
-  count: [{ sel: '.screen h1', text: 'Zähl dein Geld: zuerst auf dem Konto, dann dein Bargeld. Dann sehen wir, ob die App stimmt.' }],
+  count: [{ sel: '.screen h1', text: 'Zähl dein Geld: zuerst auf dem Konto, dann dein Bargeld. Dann siehst du, ob die App stimmt.' }],
   none: [{ sel: '.screen h1', text: 'Hier helfe ich dir. Tipp auf „Zurück“, wenn du nicht weiterweißt.' }]
 };
 function startTour(name){ V.tour = { name: TOURS[name] ? name : 'none', i: 0 }; }
@@ -2572,7 +2662,7 @@ function drawTour(){
     const catcher = document.createElement('div'); catcher.className = 'tourcatch';
     const box = document.createElement('div'); box.className = 'tourbox'; box.setAttribute('role', 'dialog');
     const last = V.tour.i >= (TOURS[V.tour.name].length - 1);
-    box.innerHTML = `<div class="fig">${st.who === 'pinki' ? pinki('ask') : goldi('ask')}</div><div class="say"><p>${esc(st.text)}</p>
+    box.innerHTML = `<div class="fig">${st.who === 'pinki' ? pinki('ask') : goldi('ask')}</div><div class="say"><div class="bubble top"><p>${esc(typeof st.text === 'function' ? st.text() : st.text)}</p></div>
       <div class="row"><button class="btn small" data-t="skip" style="flex:1">Überspringen</button><button class="btn small gold" data-t="next" style="flex:1">${last ? 'Fertig' : 'Weiter'}</button></div></div>`;
     document.body.append(catcher, hole, box);
     const H = window.innerHeight, bh = box.offsetHeight;
@@ -2595,7 +2685,7 @@ function render(){
   applyTheme();
   const pk = pageKey();
   if(pk !== lastPage){ if(lastPage !== null && S.settings.zoom !== 1){ S.settings.zoom = 1; save(); window.scrollTo(0, window.scrollY); } lastPage = pk; }
-  const views = { welcome: vWelcome, restore: vRestore, setup: vSetup, home: vHome, tx: vTx, say: vSay, count: vCount, cal: vCal, save: vSave, settings: vSettings };
+  const views = { welcome: vWelcome, restore: vRestore, setup: vSetup, home: vHome, tx: vTx, say: vSay, count: vCount, grow: vGrow, cal: vCal, save: vSave, settings: vSettings };
   if(!S.setupDone && !['welcome','setup','settings','restore'].includes(V.view)) V.view = 'welcome';
   if(V.view === 'say' && !V.say) V.view = 'home';
   PAGE = { nav: null, acts: false, help: null };
@@ -2617,7 +2707,7 @@ function render(){
   }
   if(V.modal){
     const many = dialogBtns.length > 2;
-    html += `<div class="modal" role="dialog"><div class="box">${V.modal.fig ? `<div style="width:84px;height:84px;align-self:center">${V.modal.fig === 'pinki' ? pinki('ask') : goldi(V.modal.fig)}</div>` : ''}<p>${esc(V.modal.text).replace(/\n/g, '<br>')}</p>
+    html += `<div class="modal" role="dialog"><div class="box">${V.modal.fig ? `<div style="width:84px;height:84px;align-self:center">${V.modal.fig === 'pinki' ? pinki('ask') : goldi(V.modal.fig)}</div><div class="bubble tu"><p>${esc(V.modal.text).replace(/\n/g, '<br>')}</p></div>` : `<p>${esc(V.modal.text).replace(/\n/g, '<br>')}</p>`}
       <div class="${many ? 'list' : 'row'}">${dialogBtns.map((b, i) => `<button class="btn ${b.cls || ''}" data-a="dlg" data-v="${i}">${esc(b.label)}</button>`).join('')}</div></div></div>`;
   }
   if(V.bye) html += `<div class="bye" role="dialog" aria-label="Tschüss" id="byePage">
@@ -2757,7 +2847,8 @@ function goBack(){
       V.view = K.from || 'home'; V.count = null; return;
     }
     case 'save':
-      if(V.pk){ if(V.pk.step === 'goalAmount'){ V.pk.step = 'goalName'; return; } if(V.pk.step === 'amount' && V.pk.mode === 'buy'){ V.pk.step = 'buyName'; return; } V.pk = null; return; }
+      if(V.pk){ if(V.pk.step === 'goalAmount'){ V.pk.step = 'goalName'; return; } if(V.pk.step === 'amount' && V.pk.mode === 'buy'){ V.pk.step = 'buyName'; return; }
+        if(V.pk.from === 'why'){ V.pk = { step: 'why', mode: null, name: '' }; return; } V.pk = null; return; }
       V.view = 'home'; return;
     case 'settings':
       if(V.ed) return act('edBack');
@@ -2784,6 +2875,7 @@ document.addEventListener('visibilitychange', () => {
   }
   V.lastDay = today();
   checkUpdate();
+  checkMsg();
 });
 
 /* ---------- Zoomen: nur der Inhalt, nicht die festen Leisten ---------- */
@@ -3018,10 +3110,10 @@ function parseSay(raw, D, from){
   text = text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
   if(kind === 'out' && !potId) potId = guessPot(D, text || L.filter((l, i) => !used[i]).join(' '));
   if(kind === 'out' && !potId) potId = 'other';
-  if(kind === 'save' && !text) text = 'In Pinki gesteckt';
-  if(kind === 'take' && !text) text = 'Aus Pinki genommen';
+  if(kind === 'save' && !text) text = 'Ins Sparschwein gesteckt';
+  if(kind === 'take' && !text) text = 'Aus dem Sparschwein genommen';
   // 2.3: Sparen kommt immer aus dem freien Geld, nie aus einem Topf
-  Object.assign(res, { kind, type: kind === 'out' || kind === 'save' ? 'out' : 'in', text, potId: kind === 'take' || kind === 'save' ? null : potId });
+  Object.assign(res, { kind, type: kind === 'out' || kind === 'save' ? 'out' : 'in', text, potId: kind === 'out' ? potId : null });
   return res;
 }
 /* Topf, dessen Name im Satz vorkommt (längste Namen zuerst). cue = mit „aus“, „vom“, „in“ … davor oder „Topf“ dahinter. */
@@ -3088,7 +3180,7 @@ function listen(target){
   stopListen();
   const ov = document.createElement('div'); ov.className = 'listen'; ov.id = 'listenov';
   const ex = target === 'amount' ? 'Sag zum Beispiel: acht Euro fünfzig' : target === 'say' ? 'Sag zum Beispiel: Döner sieben Euro' : 'Sprich jetzt.';
-  ov.innerHTML = `${svg200(FIG2.icons.hoere)}<div>Ich höre zu …</div><div style="font-weight:400">${ex}</div><div style="font-weight:400;font-size:.8em">Fertig? Dann tipp hier.</div>`;
+  ov.innerHTML = `${svg200(FIG2.icons.hoere)}<div>Die App hört zu …</div><div style="font-weight:400">${ex}</div><div style="font-weight:400;font-size:.8em">Fertig? Dann tipp hier.</div>`;
   ov.addEventListener('click', stopListen);
   document.body.appendChild(ov);
   const local = MIC_STATE === 'local';
@@ -3105,7 +3197,7 @@ function listen(target){
       if(local && (e.error === 'language-not-supported' || e.error === 'service-not-allowed')){ MIC_STATE = 'browser'; return listen(target); }
       if(e.error === 'not-allowed'){ dialog('Dein Handy hat das Mikrofon für diese App gesperrt.\n\nSo erlaubst du es:\nTipp oben neben der Adresse auf das Schloss.\nTipp auf Mikrofon.\nTipp auf Erlauben.\n\nWenn die App auf deinem Startbildschirm ist: Öffne die Einstellungen von deinem Handy. Such dort nach Mikrofon.\n\nDu kannst auch tippen.', [{ label: 'Okay', cls: 'gold' }]); return render(); }
       if(e.error === 'aborted') return;
-      toast(e.error === 'no-speech' ? 'Ich habe nichts gehört. Versuch es noch einmal oder tipp es ein.' : e.error === 'network' ? 'Sprechen geht gerade nicht, weil kein Internet da ist. Bitte tipp es ein.' : 'Sprechen geht gerade nicht. Bitte tipp es ein.'); };
+      toast(e.error === 'no-speech' ? 'Die App hat nichts gehört. Versuch es noch einmal oder tipp es ein.' : e.error === 'network' ? 'Sprechen geht gerade nicht, weil kein Internet da ist. Bitte tipp es ein.' : 'Sprechen geht gerade nicht. Bitte tipp es ein.'); };
     recog.onend = () => { const o = document.getElementById('listenov'); if(o) o.remove(); recog = null; };
     recog.start();
   } catch(e){ stopListen(); toast('Sprechen geht hier nicht. Bitte tipp es ein.'); }
@@ -3195,6 +3287,11 @@ function potReask(ids){
   V.ed = { kind: 'pot', target: 'store', editId: p.id, sub: 1, data: { ...p }, chain: ids.slice(1), reask: true };
   V.num = numSug(sug); V.err = '';
 }
+function checkDone(t){
+  const first = !(S.checks || []).includes(t);
+  S.checks.push(t);
+  if(first) frPoints('check');   // 2.5: 4 Punkte höchstens einmal am Tag
+}
 function shiftQueue(){ if(V.queue && V.queue.length) V.queue.shift(); }
 function finishSetup(){
   const t = today();
@@ -3211,6 +3308,7 @@ function finishSetup(){
   // Was heute fällig ist und noch nicht passiert ist, kommt heute noch dazu bzw. geht heute noch weg
   for(const r of todayRecs()) if(D.todayOpen && D.todayOpen[r.id] === 'open') S.bookings.push({ id: uid(), type: r.type, date: t, amount: r.amount, text: r.name, potId: null });
   S.setupDone = true;
+  S.fr = null; frState();   // 2.5: Friseur-Zählung beginnt mit der Einrichtung (1. Besuch am nächsten Tag)
   save();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
   V.view = 'home'; V.queue = null; V.step = null; D = null;
@@ -3220,7 +3318,7 @@ function finishSetup(){
 function foodLowCheck(cents, per, next, retry){
   const min = per === 'week' ? 3500 : 500;
   if(cents >= min) return false;
-  dialog(`Du hast ${money(cents)} ${per === 'week' ? 'pro Woche' : 'am Tag'} eingegeben. Das ist sehr wenig fürs Essen. Unser Vorschlag: ${money(min)} ${per === 'week' ? 'pro Woche' : 'am Tag'}.`, [
+  dialog(`Du hast ${money(cents)} ${per === 'week' ? 'pro Woche' : 'am Tag'} eingegeben. Das ist sehr wenig fürs Essen. Mein Vorschlag: ${money(min)} ${per === 'week' ? 'pro Woche' : 'am Tag'}.`, [
     { label: `${money(min)} nehmen`, cls: 'gold', fn: () => next(min) },
     { label: `Bei ${money(cents)} bleiben`, fn: () => next(cents) },
     { label: 'Neuen Betrag eingeben', fn: retry }
@@ -3324,19 +3422,6 @@ function doReset(){
   S = blank(); S.settings.devMode = dev; S.settings.testDate = td; save();
   V.view = 'welcome'; V.gsub = null; V.unlocked = false; V.queue = null;
 }
-function potCutFlow(){
-  const c = calcAt(S, today());
-  const need = c.potsMiss > 0 && c.A > 0 ? c.potsMiss : c.P;
-  const list = c.pots.filter(p => p.shown > 0);
-  if(!list.length) return toast('In deinen Töpfen ist nichts mehr übrig.');
-  dialog(`Aus welchem Topf willst du Geld nehmen? ${c.A > 0 ? `Es fehlen ${money(need)}.` : 'Dann bleibt mehr für Mein Essen.'}`,
-    [...list.map(p => ({ label: `${p.name} · noch ${money(p.shown)}`, fn: () => setTimeout(() => {
-        const cut = Math.min(p.shown, need);
-        ask(`${c.mode === 'week' ? 'Für diese Woche' : `Für ${monName(c.t)}`} planst du dann ${money(cut)} weniger für ${p.name} ein. Das Geld bleibt für Mein Essen und die festen Kosten.`, 'Ja, so machen', () => {
-          const mk = periodKey(S, c.t); S.potCuts[mk] = S.potCuts[mk] || {}; S.potCuts[mk][p.id] = (S.potCuts[mk][p.id] || 0) + cut; save(); toast('Erledigt');
-        });
-      }) })), { label: 'Abbrechen' }], 'worried');
-}
 
 function act(a, v){
   const t = today();
@@ -3359,6 +3444,7 @@ function act(a, v){
       const el = document.getElementById('potList'); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     case 'openLooks': V.sheet = { kind: 'looks' }; return render();
     case 'zoomReset': S.settings.zoom = 1; save(); return render();
+    case 'qMsg': return msgAnswer();
     case 'doUpdate': try { location.reload(); } catch(e){} return;
     case 'byeBack': return byeBack();
     case 'openRestore': V.view = 'restore'; render(); return window.scrollTo(0, 0);
@@ -3372,12 +3458,12 @@ function act(a, v){
     case 'sayDone': return sayDone();
     case 'txKind': {
       const X = V.tx, opts = [['out', 'Geld ausgegeben'], ['in', 'Geld bekommen']];
-      if(S.settings.savingsOn) opts.push(['save', 'In Pinki gesteckt'], ['take', 'Aus Pinki genommen']);
+      if(S.settings.savingsOn) opts.push(['save', 'Ins Sparschwein gesteckt'], ['take', 'Aus dem Sparschwein genommen']);
       return dialog('Was ist passiert?', [...opts.map(([k, l]) => ({ label: (txKind(X) === k ? '✓ ' : '') + l, cls: txKind(X) === k ? 'sel' : '', fn: () => setKind(X, k) })), { label: 'Abbrechen' }]);
     }
     case 'txFirst': V.tx.date = v; return render();
     case 'openFix': V.sheet = { kind: 'fix' }; return render();
-    case 'potCut': V.sheet = null; return potCutFlow();
+    case 'potCut': V.sheet = null; return render();   // 2.5: gibt es nicht mehr
     case 'mic': listen(v); return;
 
     // Fragen beim Öffnen
@@ -3405,10 +3491,7 @@ function act(a, v){
     case 'txChangePot': {
       const X = V.tx;
       if(txKind(X) === 'out'){ X.fromConfirm = true; X.step = 'what'; V.err = ''; render(); return window.scrollTo(0, 0); }
-      if(txKind(X) !== 'in') return render();
-      const list = S.pots.filter(p => !p.food);
-      return dialog('In welchen Topf kommt das Geld?',
-        [{ label: 'Kein Topf', cls: !X.potId ? 'sel' : '', fn: () => { X.potId = null; } }, ...list.map(p => ({ label: p.name, cls: X.potId === p.id ? 'sel' : '', fn: () => { X.potId = p.id; if(X.sayText) learnPot(S, X.text, p.id); } })), { label: 'Abbrechen' }]);
+      return render();   // 2.5: Geld bekommen hat keinen Topf
     }
     case 'txUsePot': V.tx.potId = v; return render();
     case 'txPick': V.tx.potId = v; V.err = '';
@@ -3451,7 +3534,7 @@ function act(a, v){
           { label: 'Nein, nicht eintragen', fn: () => setTimeout(() => act('txCancel')) }], 'ask');
       }
       if(k === 'take' && X.amount > calcAt(S, t).pinki){ V.err = ''; return dialog(`So viel ist nicht in deinem Sparschwein. Es sind ${money(calcAt(S, t).pinki)}.`, [{ label: 'Betrag ändern', cls: 'gold', fn: () => { X.step = 'amount'; V.num = numSug(X.amount); } }]); }
-      const pot = k !== 'take' && X.potId && X.potId !== 'other' ? S.pots.find(p => p.id === X.potId) : null;
+      const pot = k === 'out' && X.potId && X.potId !== 'other' ? S.pots.find(p => p.id === X.potId) : null;
       const rec = { id: X.editId || uid(), type: X.type, date: X.date, amount: X.amount, text: X.text || (pot ? pot.name : ''), potId: pot ? pot.id : null };
       if(X.kind){ rec.kind = X.kind; if(!X.text) rec.text = KIND_LABEL[X.kind]; }
       if(k === 'out' && X.text) learnPot(S, X.text, pot ? pot.id : 'other');
@@ -3461,7 +3544,7 @@ function act(a, v){
       else S.bookings.push(rec);
       const back = X.back || 'home'; V.tx = null;
       const after = () => {
-        if(back === 'count' && V.count){ const c = calcAt(S, today()); V.count.diff = V.count.counted - c.bal; V.count.step = 'result'; V.view = 'count'; }
+        if(back === 'count' && V.count){ const c = calcAt(S, today()); V.count.diff = V.count.counted - c.bal; V.count.step = 'result'; V.count.after = true; V.view = 'count'; }
         else { V.view = back; if(back === 'cal') V.calMonth = rec.date.slice(0, 7); }
       };
       if(rec.kind){ const now = calcAt(S, t).pinki; V.tx = null; V.view = back === 'count' ? 'home' : back;
@@ -3472,7 +3555,7 @@ function act(a, v){
         const p2 = rec.potId ? c2.pots.find(q => q.id === rec.potId) : null;
         // 2.3: kein Konfetti, kein „Super“, kein Spruch bei Minus, leerem Topf oder fehlendem Geld
         if(rec.type === 'out' && c2.bal < 0) celebrate('Gut, dass du es eingetragen hast.', `${line}<br>Jetzt bist du ${money(-c2.bal)} im Minus.`, { after, mood: 'worried' });
-        else if(rec.type === 'out' && p2 && p2.plan > 0 && p2.rest === 0) celebrate('Gut, dass du es eingetragen hast.', `${line}<br>Dein Topf ${esc(p2.name)} ist jetzt alle.`, { after, mood: 'worried' });
+        else if(rec.type === 'out' && p2 && p2.plan > 0 && p2.rest === 0) celebrate('Dein Eintrag ist gespeichert.', `${line}<br>Für ${esc(p2.name)} hast du ${c2.mode === 'week' ? 'diese Woche' : 'diesen Monat'} jetzt alles ausgegeben, was du wolltest.`, { after, mood: 'ask' });
         else if(rec.type === 'out' && c2.totalMiss > 0) celebrate('Gut, dass du es eingetragen hast.', `${line}<br>Dein Geld reicht nicht ${esc(c2.until)}.`, { after, mood: 'worried' });
         else if(rec.type === 'out' && c2.green === 0) celebrate('Gut, dass du es eingetragen hast.', `${line}<br>Dein Geld wird knapp.`, { after, mood: 'ask' });
         else celebrate(funToday() ? pick(FUN.saved) : 'Super! Dein Eintrag ist gespeichert.', line, { after }); }
@@ -3500,7 +3583,7 @@ function act(a, v){
       }
       render(); return window.scrollTo(0, 0);
     }
-    case 'cntAgain': V.count.step = S.settings.noKonto ? 'bar' : 'konto'; V.num = ''; V.count.neg = false; V.count.coins = []; return render();
+    case 'cntAgain': V.count.after = false; V.count.step = S.settings.noKonto ? 'bar' : 'konto'; V.num = ''; V.count.neg = false; V.count.coins = []; return render();
     case 'cntHelp': V.count.step = 'help'; V.count.coins = V.count.coins || []; render(); return window.scrollTo(0, 0);
     case 'cntCoin': V.count.coins.push(+v); vibrate(); return render();
     case 'cntMinus': { const a = V.count.coins, k = a.lastIndexOf(+v); if(k >= 0) a.splice(k, 1); vibrate(); return render(); }
@@ -3509,30 +3592,33 @@ function act(a, v){
     case 'cntHelpDone': V.num = centsToNum(sum(V.count.coins, x => x)); V.numFresh = false; V.count.step = 'bar'; render(); return window.scrollTo(0, 0);
     case 'cntOk': {
       const K = V.count;
-      if(K.mode === 'check'){ S.checks.push(t); frPoints('check'); }
+      if(K.mode === 'check') checkDone(t);
       V.view = K.from || 'home'; V.count = null;
-      celebrate('Super! Dein Geld stimmt.', K.mode === 'check' ? 'Wochen-Check geschafft.' : '', { after: K.mode === 'check' ? pinkiAfterCheck : null });
+      celebrate(K.after ? 'Super! Jetzt stimmt alles.' : 'Super! Dein Geld stimmt.', K.mode === 'check' ? 'Wochen-Check geschafft.' : '', { after: K.mode === 'check' ? pinkiAfterCheck : null });
       render(); return window.scrollTo(0, 0);
     }
-    case 'cntAdd': { const K = V.count; V.tx = newTx(K.diff > 0 ? 'in' : 'out', 'count'); V.view = 'tx'; V.err = ''; render(); return window.scrollTo(0, 0); }
-    case 'cntFix': {
+    case 'cntAdd': { const K = V.count; V.tx = newTx(K.diff > 0 ? 'in' : 'out', 'count'); V.tx.amount = Math.abs(K.diff); V.view = 'tx'; V.err = ''; render(); return window.scrollTo(0, 0); }
+    case 'cntFix': case 'cntKnow': {
+      // 2.5: Goldi merkt sich die gezählte Zahl. Im Kalender heißt das „Geld nachgezählt“.
       const K = V.count;
       const doFix = () => {
         const c = calcAt(S, t), diff = K.counted - c.bal;
-        if(diff) S.bookings.push({ id: uid(), type: diff > 0 ? 'in' : 'out', date: t, amount: Math.abs(diff), text: 'Korrektur', potId: null, corr: true });
-        if(K.mode === 'check'){ S.checks.push(t); frPoints('check'); }
+        if(diff) S.bookings.push({ id: uid(), type: diff > 0 ? 'in' : 'out', date: t, amount: Math.abs(diff), text: 'Geld nachgezählt', potId: null, corr: true });
+        if(K.mode === 'check') checkDone(t);
         V.view = K.from || 'home'; V.count = null;
-        celebrate('Die App ist korrigiert.', K.mode === 'check' ? 'Wochen-Check geschafft.' : '', { after: K.mode === 'check' ? pinkiAfterCheck : null });
+        const sub = K.mode === 'check' ? 'Wochen-Check geschafft.' : '', after = K.mode === 'check' ? pinkiAfterCheck : null;
+        if(v === 'dunno') celebrate(`Kein Problem. Goldi merkt sich jetzt ${money(K.counted)}.`, sub, { after });
+        else if(v === 'ok') celebrate(`Okay. Goldi merkt sich jetzt ${money(K.counted)}.`, sub, { after });
+        else celebrate(`Goldi merkt sich jetzt ${money(K.counted)}.`, sub, { after });
       };
-      if(needsPinFor(K.diff)) requirePin('Der Unterschied ist größer als 10 €. Gib die PIN ein, um die App zu korrigieren.', doFix); else doFix();
+      if(v !== 'near' && needsPinFor(K.diff)) requirePin('Der Unterschied ist größer als 10 €. Gib die PIN ein.', doFix); else doFix();
       render(); return window.scrollTo(0, 0);
     }
 
     // Töpfe
-    case 'sugNo': S.dismissed = S.dismissed || {}; S.dismissed[v] = t.slice(0, 7); save(); return render();
-    case 'sugYes': { const [id, amt] = v.split(':'); const p = S.pots.find(x => x.id === id);
-      requirePin('Zur Sicherheit: Gib deine PIN ein, um den Topf zu ändern.', () => { p.amount = +amt; save(); toast('Geändert'); });
-      return render(); }
+    // Topf größer (2.5)
+    case 'qGrow': return growAnswer(v);
+    case 'growSave': return growSave();
 
     // Kalender
     case 'calMonth': { let [y, m] = V.calMonth.split('-').map(Number); m += +v; if(m < 1){ m = 12; y--; } if(m > 12){ m = 1; y++; } V.calMonth = `${y}-${pad(m)}`; render(); return window.scrollTo(0, 0); }
@@ -3554,7 +3640,16 @@ function act(a, v){
     }
 
     // Sparschwein
-    case 'pkStart': V.pk = { step: v === 'buy' ? 'buyName' : 'amount', mode: v, name: '' }; V.num = ''; V.err = ''; render(); return window.scrollTo(0, 0);
+    case 'pkStart':
+      if(v === 'out' && calcAt(S, t).pinki <= 0){ return dialog('In deinem Sparschwein ist gerade nichts.', [{ label: 'Okay', cls: 'pink' }], 'pinki'); }
+      V.pk = v === 'out' ? { step: 'why', mode: null, name: '' } : { step: v === 'buy' ? 'buyName' : 'amount', mode: v, name: '' }; V.num = ''; V.err = ''; render(); return window.scrollTo(0, 0);
+    case 'pkWhy': {
+      const g = S.savings.goal;
+      if(v === 'goal' && g){ V.pk = { step: 'amount', mode: 'goalBuy', name: g.name, from: 'why' }; V.num = numSug(Math.min(g.target, calcAt(S, t).pinki)); }
+      else if(v === 'buy') V.pk = { step: 'buyName', mode: 'buy', name: '', from: 'why' };
+      else { V.pk = { step: 'amount', mode: 'take', name: '', from: 'why' }; V.num = ''; }
+      V.err = ''; render(); return window.scrollTo(0, 0);
+    }
     case 'pkBuyNext': if(!(V.pk.name || '').trim()){ V.err = 'Bitte schreib, was du kaufst.'; return render(); } V.pk.name = V.pk.name.trim(); V.pk.step = 'amount'; V.num = ''; V.err = ''; render(); return window.scrollTo(0, 0);
     case 'pkGoalBought': { const g = S.savings.goal; if(!g) return; V.pk = { step: 'amount', mode: 'goalBuy', name: g.name }; V.num = numSug(Math.min(g.target, calcAt(S, t).pinki)); V.err = ''; render(); return window.scrollTo(0, 0); }
     case 'pkSave': {
@@ -3572,29 +3667,29 @@ function act(a, v){
         V.pk = null; frPoints('entry');
         const now = calcAt(S, t).pinki;
         celebrate(goalDone ? `Super! Du hast dir ${esc(P.name)} gekauft.` : `Okay. Jetzt sind ${money(now)} in deinem Sparschwein.`,
-          'Nimm das Geld aus deinem echten Sparschwein.', { pinki: true, after: goalDone ? () => setTimeout(() => dialog('Sparst du jetzt auf etwas Neues?', [
-            { label: 'Ja, neues Sparziel', cls: 'pink', fn: () => act('pkGoal') }, { label: 'Jetzt nicht' }], 'pinki')) : null });
+          'Nimm das Geld aus deinem echten Sparschwein.', { pinki: true, after: goalDone ? () => setTimeout(() => dialog('Hast du einen neuen Wunsch?', [
+            { label: 'Ja, neuer Wunsch', cls: 'pink', fn: () => act('pkGoal') }, { label: 'Jetzt nicht' }], 'pinki')) : null });
         return render();
       }
       const doIt = () => {
-        S.bookings.push({ id: uid(), type: P.mode === 'save' ? 'out' : 'in', kind: P.mode, date: t, amount: amt, text: P.mode === 'save' ? 'In Pinki gesteckt' : 'Aus Pinki genommen', potId: null });
+        S.bookings.push({ id: uid(), type: P.mode === 'save' ? 'out' : 'in', kind: P.mode, date: t, amount: amt, text: P.mode === 'save' ? 'Ins Sparschwein gesteckt' : 'Aus dem Sparschwein genommen', potId: null });
         V.pk = null;
         const now = calcAt(S, t).pinki;
         celebrate(P.mode === 'save' ? (funToday() ? (Math.random() < .5 ? `Wow! ${money(now)} im Sparschwein!` : 'Gönn dir … aber erst ins Schwein damit!') : `Super! Jetzt sind ${money(now)} in deinem Sparschwein.`) : `Okay. Jetzt sind ${money(now)} in deinem Sparschwein.`,
           P.mode === 'save' ? 'Steck das Geld jetzt in dein echtes Sparschwein.' : 'Nimm das Geld aus deinem echten Sparschwein.', { pinki: true });
       };
-      if(P.mode === 'save' && amt > Math.max(0, c.green - c.pendingIn)) return dialog('Das ist mehr, als du noch ausgeben kannst. Dann fehlt Geld für Mein Essen, deine Töpfe oder die festen Kosten. Willst du trotzdem so viel in Pinki stecken?', [
+      if(P.mode === 'save' && amt > Math.max(0, c.green - c.pendingIn)) return dialog('Das ist mehr, als du noch ausgeben kannst. Dann fehlt Geld für Mein Essen oder die festen Kosten. Willst du trotzdem so viel ins Sparschwein stecken?', [
         { label: 'Ja, trotzdem', cls: 'pink', fn: doIt }, { label: 'Nein, Betrag ändern' }], 'pinki');
       doIt(); return render();
     }
     case 'pkGoal': { const g = S.savings.goal; V.pk = { step: 'goalName', name: g && !(calcAt(S, t).pinki >= g.target) ? g.name : '', icon: g ? g.icon : 'headphones', target: g ? g.target : 0 }; V.err = ''; render(); return window.scrollTo(0, 0); }
     case 'pkIcon': V.pk.icon = v; return render();
-    case 'pkGoalNext': if(!(V.pk.name || '').trim()){ V.err = 'Bitte schreib, worauf du sparst.'; return render(); }
+    case 'pkGoalNext': if(!(V.pk.name || '').trim()){ V.err = 'Bitte schreib, was du dir wünschst.'; return render(); }
       if([...V.pk.name.trim()].length > 24){ V.err = 'Der Name ist zu lang. Es passen 24 Buchstaben. Bitte mach ihn kürzer.'; return render(); } V.pk.name = V.pk.name.trim(); V.pk.step = 'goalAmount'; V.num = numSug(V.pk.target); V.err = ''; return render();
     case 'pkGoalSave': { const amt = numToCents(V.num); if(!amt){ V.err = 'Bitte gib einen Betrag ein.'; return render(); }
       S.savings.goal = { name: V.pk.name, icon: V.pk.icon, target: amt }; save(); V.pk = null;
-      const got = awardBadges(); save(); toast(got.length ? 'Ziel erreicht! Neues Abzeichen.' : 'Dein Sparziel ist gespeichert'); return render(); }
-    case 'pkGoalDel': return ask('Willst du dein Sparziel löschen? Das Geld in Pinki bleibt.', 'Ja, löschen', () => { S.savings.goal = null; save(); }, true);
+      const got = awardBadges(); save(); toast(got.length ? 'Geschafft! Neues Abzeichen.' : 'Dein Wunsch ist gespeichert'); return render(); }
+    case 'pkGoalDel': return ask('Willst du deinen Wunsch löschen? Das Geld im Sparschwein bleibt.', 'Ja, löschen', () => { S.savings.goal = null; save(); }, true);
 
     // Einrichtung
     case 'onext': {
@@ -3723,7 +3818,7 @@ function act(a, v){
       return ask((v === 'week' ? 'Ab jetzt rechnet die App bis Sonntag. Die Woche geht von Montag bis Sonntag.' : 'Ab jetzt rechnet die App bis zum Monatsende.')
         + `\n\nDein Geld bleibt gleich: ${money(bal)}.`
         + (bad.length ? `\n\n${v === 'week' ? 'Ab morgen zählt die App nur noch Geld, das jede Woche kommt oder geht.' : 'Ab morgen zählt die App nur noch Geld, das jeden Monat oder jedes Jahr kommt oder geht.'} Das zählt dann nicht mehr mit: ${bad.map(r => r.name).join(', ')}.` : '')
-        + (S.pots.some(p => !p.food) ? `\n\nDanach frage ich dich: Wie viel Geld planst du ${v === 'week' ? 'pro Woche' : 'im Monat'} für jeden Topf ein?` : ''), 'Ja, ändern', doIt);
+        + (S.pots.some(p => !p.food) ? `\n\nDanach fragt die App: Wie viel willst du ungefähr ${v === 'week' ? 'pro Woche' : 'im Monat'} für jeden Topf ausgeben?` : ''), 'Ja, ändern', doIt);
     }
     case 'setBF':
       S.settings.buysFood = v === 'yes'; save();
@@ -3786,7 +3881,7 @@ function sayDone(){
   };
   if(q.pinkiOff) return dialog('Sparen mit Pinki ist bei dir aus. Willst du mit Pinki sparen?', [
     { label: 'Ja, Pinki einschalten', cls: 'pink', fn: () => { S.settings.savingsOn = true; save(); go(q.kind); } },
-    { label: q.kind === 'save' ? 'Nein, ich habe Geld ausgegeben' : 'Nein, ich habe Geld bekommen', fn: () => go(q.kind === 'save' ? 'out' : 'in') }], 'pinki');
+    { label: q.kind === 'save' ? 'Nein, ich habe Geld ausgegeben' : 'Nein, ich habe Geld bekommen', fn: () => go(q.kind === 'save' ? 'out' : 'in') }]);   // 2.5: ohne Pinki-Bild, denn die App spricht (Ich-Knöpfe)
   go(q.kind);
 }
 function setKind(X, k, quiet){
@@ -3901,7 +3996,7 @@ function loadExample(kind){
       if(dd === 12 && rnd() < .8) b(d, 'out', 1800 + Math.round(rnd() * 1500), 'Kleidung', 'k');
       if(w === 3 && rnd() < .5) b(d, 'out', 300 + Math.round(rnd() * 700), 'Getränke', null);
       if(dd === 20) b(d, 'out', 1200 + Math.round(rnd() * 800), 'Drogerie', null);
-      if(dd === pd(monthEnd(d))[2]) b(d, 'out', 1000, 'In Pinki gesteckt', null, { kind: 'save' });
+      if(dd === pd(monthEnd(d))[2]) b(d, 'out', 1000, 'Ins Sparschwein gesteckt', null, { kind: 'save' });
     }
   } else if(kind === 'mia'){
     S.profile.name = 'Mia';
@@ -3947,8 +4042,8 @@ function loadExample(kind){
 }
 
 /* ---------- Neue Version? ---------- */
-const APP_CACHE = 'mein-geld-v11';
-const APP_VERSION = 'Mein Geld Beta 2.4.2';
+const APP_CACHE = 'mein-geld-v12';
+const APP_VERSION = 'Mein Geld Beta 2.5';
 function checkUpdate(){
   try {
     if(location.protocol !== 'https:' || !navigator.onLine || V.update) return;
@@ -3959,6 +4054,52 @@ function checkUpdate(){
         if(V.queue) V.queue.unshift({ kind: 'update', who: 'goldi', mood: 'cheer', text: 'Es gibt eine neue Version.', sub: 'Tipp auf „Jetzt laden“. Deine Daten bleiben.',
           buttons: [{ label: 'Jetzt laden', a: 'doUpdate', cls: 'gold' }, { label: 'Später', a: 'qLater' }] });
         if(V.view === 'home' && !V.bye) render();
+      }
+    }).catch(() => {});
+  } catch(e){}
+}
+
+/* ---------- Nachricht von Stefan (2.5) ----------
+   nachricht.json: { "nummer": 1, "ab": "2027-01-11", "bis": "2027-01-25", "text": "…", "von": "…" }
+   nummer 0 = aus. Die App merkt sich die Nachricht (S.msgStore), damit die 2. Frage auch ohne Internet kommt.
+   S.msgSeen[nummer] = { n: wie oft gefragt (Knopf gedrückt), last: Tag } */
+const MSG_RE_DAY = /^\d{4}-\d{2}-\d{2}$/;
+function msgOk(m){
+  return m && Number.isInteger(m.nummer) && m.nummer > 0 && typeof m.text === 'string' && m.text.trim() && MSG_RE_DAY.test(m.bis || '') && (!m.ab || MSG_RE_DAY.test(m.ab));
+}
+function msgItem(t){
+  const m = S.msgStore;
+  if(!S.setupDone || !msgOk(m)) return null;
+  if(t > m.bis || (m.ab && t < m.ab)) return null;
+  const seen = (S.msgSeen && S.msgSeen[m.nummer]) || { n: 0, last: null };
+  if(seen.n >= 2 || (seen.last && seen.last >= t)) return null;
+  return { kind: 'msg', who: 'goldi', mood: 'hug', nummer: m.nummer, text: esc(String(m.text).slice(0, 400)), sub: m.von ? esc(String(m.von).slice(0, 80)) : '',
+    buttons: [{ label: 'Okay, mache ich', a: 'qMsg', cls: 'gold' }, { label: 'Später', a: 'qMsg', v: 'later' }] };
+}
+function msgAnswer(){
+  const q = V.queue && V.queue[0];
+  if(q && q.kind === 'msg'){
+    S.msgSeen = (S.msgSeen && typeof S.msgSeen === 'object') ? S.msgSeen : {};
+    const x = S.msgSeen[q.nummer] || { n: 0, last: null };
+    S.msgSeen[q.nummer] = { n: x.n + 1, last: today() }; save();
+  }
+  shiftQueue(); render();
+}
+function checkMsg(){
+  try {
+    if(!(location.protocol === 'https:' || location.hostname === 'localhost') || !navigator.onLine) return;
+    fetch('nachricht.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => {
+      if(!msgOk(m)) return;
+      const old = S.msgStore;
+      if(!old || old.nummer !== m.nummer || old.text !== m.text || old.bis !== m.bis || old.ab !== m.ab || old.von !== m.von){
+        S.msgStore = { nummer: m.nummer, ab: m.ab || null, bis: m.bis, text: String(m.text).slice(0, 400), von: m.von ? String(m.von).slice(0, 80) : '' }; save();
+      }
+      // Kommt die Datei erst nach dem Öffnen an, stellt Goldi die Frage gleich dazu (nach den Warnungen, vor den anderen Fragen)
+      const it = msgItem(today());
+      if(it && V.queue && !V.queue.some(q => q.kind === 'msg')){
+        const i = V.queue.findIndex(q => q.kind !== 'update');
+        V.queue.splice(i < 0 ? V.queue.length : i, 0, it);
+        if(V.view === 'home' && !V.bye && !V.modal && !V.sheet) render();
       }
     }).catch(() => {});
   } catch(e){}
@@ -3978,9 +4119,9 @@ function showSplash(){
       <div class="spF spG">${goldiPose('winkt', 'cheer')}<span class="spB">${name ? `Hallo ${esc(name)}!` : 'Hallo!'}</span></div>
       <div class="spF spP">${pinkiWave()}<span class="spB">Schön, dass du da bist!</span></div>
     </div>
-    <div class="spName">Mein Geld <span class="betatag">Beta 2.4.2</span></div>
+    <div class="spName">Mein Geld <span class="betatag">Beta 2.5</span></div>
     <p class="spTap">Tipp, dann geht es gleich los.</p>`;
-  el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Mein Geld Beta 2.4.2. Goldi und Pinki sagen Hallo.');
+  el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Mein Geld Beta 2.5. Goldi und Pinki sagen Hallo.');
   let gone = false;
   const hide = () => { if(gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 650); };
   el.addEventListener('click', hide);
@@ -3999,6 +4140,7 @@ try {
   const framed = window.self !== window.top;
   if(!framed && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   setTimeout(checkUpdate, 3000);
+  setTimeout(checkMsg, 1500);
 } catch(e){}
 
 </script>
